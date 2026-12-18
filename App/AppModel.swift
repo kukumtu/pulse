@@ -696,10 +696,20 @@ final class AppModel {
         maybeShowJournalPrompt()
         WidgetBridge.reloadTimelines()
 
+        // One-time re-sync after the RESTLESS stage mapping fix so previously
+        // stored sleep sessions are replaced with correctly classified stages.
+        let migrationKey = "migration.sleepRestlessAsLight"
+        let needsStageMigration = !defaults.bool(forKey: migrationKey)
+        if needsStageMigration {
+            defaults.set(true, forKey: migrationKey)
+        }
+
         guard isConnected, !syncing else { return }
         let syncedToday = lastSyncAt.map { DayKey.string(from: $0) == todayKey } ?? false
         let stale = lastSyncAt.map { Date().timeIntervalSince($0) >= 3600 } ?? true
-        if dayChanged || !syncedToday || stale {
+        if needsStageMigration {
+            await syncNow()
+        } else if dayChanged || !syncedToday || stale {
             await syncNow(daysBackOverride: 3, hrDaysBackOverride: 1)
         }
         scheduleBackgroundRefresh()

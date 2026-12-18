@@ -99,6 +99,7 @@ if let session = HealthAPIClient.parseSleep(sleepPoint) {
     check(session.stages.count == 5, "5 Schlafphasen dekodiert")
     check(session.minutesAsleep == 457, "minutesAsleep aus Summary übernommen")
     check(session.stages[1].stage == .deep, "DEEP → .deep gemappt")
+    check(SleepStage(apiValue: "RESTLESS") == .light, "RESTLESS → .light (nicht fälschlich wach)")
     check(abs(session.minutesInBed - 465) < 0.01, "Zeit im Bett = 465 min")
 } else {
     check(false, "Schlaf-Fixture konnte nicht dekodiert werden")

@@ -12,8 +12,8 @@ public enum SleepStage: String, Codable, CaseIterable, Sendable {
     /// Mappt Google-Health-API-Enums (uppercase) und Fitbit-Legacy-Werte.
     public init(apiValue: String) {
         switch apiValue.uppercased() {
-        case "AWAKE", "WAKE", "RESTLESS": self = .awake
-        case "LIGHT", "ASLEEP": self = .light
+        case "AWAKE", "WAKE": self = .awake
+        case "LIGHT", "ASLEEP", "RESTLESS": self = .light
         case "DEEP": self = .deep
         case "REM": self = .rem
         default: self = .unknown
