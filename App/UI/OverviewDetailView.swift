@@ -191,7 +191,7 @@ struct OverviewDetailView: View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(Theme.stroke.opacity(0.75), lineWidth: 1)
+                .stroke(color.opacity(0.28), lineWidth: 1)
         )
     }
 

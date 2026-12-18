@@ -53,7 +53,7 @@ struct SectionCard<Content: View>: View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .stroke(Theme.hairline, lineWidth: 1)
+                .stroke(accent.map { $0.opacity(0.28) } ?? Color.white.opacity(0.14), lineWidth: 1)
         )
     }
 }
@@ -409,7 +409,17 @@ struct TodayOverviewCard: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)
         }
+        .padding(.vertical, 10)
+        .padding(.horizontal, 4)
         .frame(maxWidth: .infinity)
+        .background(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(Color.white.opacity(0.035))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(color.opacity(0.28), lineWidth: 1)
+        )
     }
 }
 
