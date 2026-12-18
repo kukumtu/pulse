@@ -1,26 +1,37 @@
 import Foundation
 import WidgetKit
 
-/// Schreibt einen kleinen Recovery-Snapshot in den geteilten App-Group-Container,
-/// den das Widget liest. Bewusst nur Primitive (kein geteilter Typ nötig).
+/// Schreibt einen kleinen Recovery-Snapshot in den geteilten
+/// App-Group-Container, den das Widget liest. Bewusst nur Primitive (kein
+/// geteilter Typ nötig).
 enum WidgetBridge {
-    /// App Group, auf die dieses Build tatsächlich Zugriff hat. Xcode-Builds nutzen
-    /// fest `group.net.dehlwes.pulse`. Sideloading-Tools signieren mit einer eigenen
-    /// Gruppe unter dem Team des Nutzers neu: SideStore/AltStore tragen sie als
-    /// `ALTAppGroups` in die Info.plist ein, iloader nimmt `group.<neue Bundle-ID>`.
-    /// Gewählt wird der erste Kandidat, für den iOS einen Container herausgibt (das
-    /// tut es nur mit passendem Entitlement). Gegenstück im Widget: `appGroup` in
+    private static let fallbackGroup = "group.net.dehlwes.pulse"
+
+    /// App Group, auf die dieses Build tatsächlich Zugriff hat. Xcode-Builds
+    /// nutzen fest `group.net.dehlwes.pulse`. Sideloading-Tools signieren mit
+    /// einer eigenen Gruppe neu: SideStore/AltStore tragen sie als
+    /// `ALTAppGroups` in die Info.plist ein, andere Tools nutzen
+    /// `group.<neue Bundle-ID>`. Gegenstück im Widget: `appGroup` in
     /// PulseWidget.swift, beide synchron halten.
-    static let appGroup: String = {
-        let fallback = "group.net.dehlwes.pulse"
+    static let candidateGroups: [String] = {
         var candidates = Bundle.main.object(forInfoDictionaryKey: "ALTAppGroups") as? [String] ?? []
-        candidates.append(fallback)
+        if let single = Bundle.main.object(forInfoDictionaryKey: "ALTAppGroups") as? String {
+            candidates.append(single)
+        }
+        candidates.append(fallbackGroup)
+        candidates.append("group.net.dehlwes.pulse.widget")
         if let bundleID = Bundle.main.bundleIdentifier {
             candidates.append("group." + bundleID)
+            candidates.append("group." + bundleID + ".widget")
         }
-        return candidates.first {
+        var seen = Set<String>()
+        return candidates.filter { seen.insert($0).inserted }
+    }()
+
+    static let appGroup: String = {
+        candidateGroups.first {
             FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0) != nil
-        } ?? fallback
+        } ?? fallbackGroup
     }()
 
     enum Key {
@@ -40,20 +51,28 @@ enum WidgetBridge {
         strainTarget: Double?,
         language: PulseLanguage
     ) {
-        // Nil, wenn die App-Group (noch) nicht bereitsteht → stiller No-Op.
-        guard let defaults = UserDefaults(suiteName: appGroup) else { return }
-        if let recovery {
-            defaults.set(recovery.score, forKey: Key.score)
-            defaults.set(recovery.zone.rawValue, forKey: Key.zone)
-        } else {
-            defaults.removeObject(forKey: Key.score)
-            defaults.removeObject(forKey: Key.zone)
+        // Write to every candidate group the app may have been signed with, so
+        // the widget finds the snapshot whichever entitlement Sideloadly chose.
+        for group in candidateGroups {
+            guard let defaults = UserDefaults(suiteName: group) else { continue }
+            if let recovery {
+                defaults.set(recovery.score, forKey: Key.score)
+                defaults.set(recovery.zone.rawValue, forKey: Key.zone)
+            } else {
+                defaults.removeObject(forKey: Key.score)
+                defaults.removeObject(forKey: Key.zone)
+            }
+            setOrRemove(defaults, sleepPerformance, Key.sleepPerformance)
+            setOrRemove(defaults, strain, Key.strain)
+            setOrRemove(defaults, strainTarget, Key.strainTarget)
+            defaults.set(language.rawValue, forKey: Key.language)
+            defaults.set(Date().timeIntervalSince1970, forKey: Key.updatedAt)
+            defaults.synchronize()
         }
-        setOrRemove(defaults, sleepPerformance, Key.sleepPerformance)
-        setOrRemove(defaults, strain, Key.strain)
-        setOrRemove(defaults, strainTarget, Key.strainTarget)
-        defaults.set(language.rawValue, forKey: Key.language)
-        defaults.set(Date().timeIntervalSince1970, forKey: Key.updatedAt)
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    static func reloadTimelines() {
         WidgetCenter.shared.reloadAllTimelines()
     }
 

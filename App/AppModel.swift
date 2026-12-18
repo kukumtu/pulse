@@ -694,6 +694,7 @@ final class AppModel {
         }
 
         maybeShowJournalPrompt()
+        WidgetBridge.reloadTimelines()
 
         guard isConnected, !syncing else { return }
         let syncedToday = lastSyncAt.map { DayKey.string(from: $0) == todayKey } ?? false

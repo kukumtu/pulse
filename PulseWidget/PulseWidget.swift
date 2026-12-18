@@ -5,27 +5,47 @@ import SwiftUI
 // App-Group-Container (die App schreibt ihn via WidgetBridge). Bewusst ohne
 // Core-Abhängigkeit — nur Primitive.
 
-/// App Group dieses Builds, gleiche Auswahl wie `WidgetBridge.appGroup` in der App
-/// (synchron halten). Sideloading-Tools machen `ALTAppGroups` und die neue Bundle-ID
-/// an der App fest, daher wird zusätzlich die umschließende App gelesen
-/// (Pulse.app/PlugIns/PulseWidget.appex).
+/// App Group dieses Builds, gleiche Auswahl wie `WidgetBridge` in der App.
+/// Sideloading-Tools können die Gruppe unter `ALTAppGroups` oder unter
+/// `group.<Bundle-ID>` anlegen, daher werden alle Kandidaten geprüft und
+/// bevorzugt derjenige verwendet, der bereits einen Snapshot enthält.
 private let appGroup: String = {
     let fallback = "group.net.dehlwes.pulse"
     let appURL = Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent()
     let hostApp = Bundle(url: appURL)
-    var candidates = [Bundle.main, hostApp].compactMap { $0 }.flatMap {
-        $0.object(forInfoDictionaryKey: "ALTAppGroups") as? [String] ?? []
+
+    var candidates: [String] = []
+    for bundle in [Bundle.main, hostApp].compactMap({ $0 }) {
+        if let groups = bundle.object(forInfoDictionaryKey: "ALTAppGroups") as? [String] {
+            candidates.append(contentsOf: groups)
+        } else if let group = bundle.object(forInfoDictionaryKey: "ALTAppGroups") as? String {
+            candidates.append(group)
+        }
     }
     candidates.append(fallback)
     if let bundleID = hostApp?.bundleIdentifier {
         candidates.append("group." + bundleID)
     }
-    return candidates.first {
+    if let bundleID = Bundle.main.bundleIdentifier {
+        candidates.append("group." + bundleID)
+    }
+
+    var seen = Set<String>()
+    let unique = candidates.filter { seen.insert($0).inserted }
+
+    if let withData = unique.first(where: { group in
+        let defaults = UserDefaults(suiteName: group)
+        return defaults?.object(forKey: "recovery.updatedAt") != nil
+            || defaults?.object(forKey: "recovery.score") != nil
+    }) {
+        return withData
+    }
+    return unique.first {
         FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0) != nil
     } ?? fallback
 }()
 
-/// Sprache aus dem App-Snapshot ("de"/"en", Default de).
+/// Sprache aus dem App-Snapshot ("de"/"en", Default en).
 private var widgetIsGerman: Bool {
     (UserDefaults(suiteName: appGroup)?.string(forKey: "app.language") ?? "en") == "de"
 }
@@ -58,13 +78,21 @@ struct PulseProvider: TimelineProvider {
 
     private func readEntry() -> PulseEntry {
         let defaults = UserDefaults(suiteName: appGroup)
+        func intValue(_ key: String) -> Int? {
+            guard defaults?.object(forKey: key) != nil else { return nil }
+            return defaults?.integer(forKey: key)
+        }
+        func doubleValue(_ key: String) -> Double? {
+            guard defaults?.object(forKey: key) != nil else { return nil }
+            return defaults?.double(forKey: key)
+        }
         return PulseEntry(
             date: Date(),
-            score: defaults?.object(forKey: "recovery.score") as? Int,
+            score: intValue("recovery.score"),
             zone: defaults?.string(forKey: "recovery.zone") ?? "none",
-            sleepPerformance: defaults?.object(forKey: "sleep.performance") as? Double,
-            strain: defaults?.object(forKey: "strain.value") as? Double,
-            strainTarget: defaults?.object(forKey: "strain.target") as? Double
+            sleepPerformance: doubleValue("sleep.performance"),
+            strain: doubleValue("strain.value"),
+            strainTarget: doubleValue("strain.target")
         )
     }
 }
@@ -112,9 +140,16 @@ struct RecoveryWidgetView: View {
 
     var body: some View {
         ZStack {
+            RadialGradient(
+                colors: [zoneColor(entry.zone).opacity(0.22), .clear],
+                center: .center,
+                startRadius: 0,
+                endRadius: 95
+            )
+
             if let score = entry.score {
                 Circle()
-                    .stroke(Color.white.opacity(0.08), lineWidth: 10)
+                    .stroke(Color.white.opacity(0.10), lineWidth: 10)
                 Circle()
                     .trim(from: 0, to: CGFloat(max(0.01, min(1, Double(score) / 100))))
                     .stroke(zoneColor(entry.zone), style: StrokeStyle(lineWidth: 10, lineCap: .round))
@@ -122,8 +157,9 @@ struct RecoveryWidgetView: View {
                 VStack(spacing: -2) {
                     Text("\(score)")
                         .font(.system(size: 38, weight: .black))
-                        .fontWidth(.condensed)
                         .foregroundStyle(.white)
+                        .minimumScaleFactor(0.6)
+                        .lineLimit(1)
                     Text("RECOVERY")
                         .font(.system(size: 8, weight: .heavy))
                         .kerning(1.5)
@@ -141,18 +177,9 @@ struct RecoveryWidgetView: View {
                 }
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(14)
-        .containerBackground(for: .widget) {
-            ZStack {
-                Color.black
-                RadialGradient(
-                    colors: [zoneColor(entry.zone).opacity(0.22), .clear],
-                    center: .center,
-                    startRadius: 0,
-                    endRadius: 95
-                )
-            }
-        }
+        .containerBackground(Color.black, for: .widget)
     }
 }
 
@@ -178,36 +205,36 @@ struct OverviewWidgetView: View {
     }
 
     var body: some View {
-        HStack(spacing: 16) {
-            ZStack {
-                WidgetRing(value: entry.score.map { Double($0) / 100 }, color: zoneColor(entry.zone), lineWidth: 9, inset: 0)
-                WidgetRing(value: entry.sleepPerformance.map { $0 / 100 }, color: sleepPurple, lineWidth: 9, inset: 12)
-                WidgetRing(value: strainOfTarget, color: strainBlue, lineWidth: 9, inset: 24)
-            }
-            .frame(width: 108, height: 108)
+        ZStack {
+            RadialGradient(
+                colors: [zoneColor(entry.zone).opacity(0.16), .clear],
+                center: .leading,
+                startRadius: 0,
+                endRadius: 190
+            )
 
-            VStack(alignment: .leading, spacing: 9) {
-                row(color: zoneColor(entry.zone), label: "RECOVERY",
-                    value: entry.score.map { "\($0)%" } ?? "–")
-                row(color: sleepPurple, label: widgetIsGerman ? "SCHLAF" : "SLEEP",
-                    value: entry.sleepPerformance.map { "\(Int($0.rounded()))%" } ?? "–")
-                row(color: strainBlue, label: "STRAIN",
-                    value: strainText)
+            HStack(spacing: 16) {
+                ZStack {
+                    WidgetRing(value: entry.score.map { Double($0) / 100 }, color: zoneColor(entry.zone), lineWidth: 9, inset: 0)
+                    WidgetRing(value: entry.sleepPerformance.map { $0 / 100 }, color: sleepPurple, lineWidth: 9, inset: 12)
+                    WidgetRing(value: strainOfTarget, color: strainBlue, lineWidth: 9, inset: 24)
+                }
+                .frame(width: 108, height: 108)
+
+                VStack(alignment: .leading, spacing: 9) {
+                    row(color: zoneColor(entry.zone), label: "RECOVERY",
+                        value: entry.score.map { "\($0)%" } ?? "–")
+                    row(color: sleepPurple, label: widgetIsGerman ? "SCHLAF" : "SLEEP",
+                        value: entry.sleepPerformance.map { "\(Int($0.rounded()))%" } ?? "–")
+                    row(color: strainBlue, label: "STRAIN",
+                        value: strainText)
+                }
+                Spacer(minLength: 0)
             }
-            Spacer(minLength: 0)
+            .padding(14)
         }
-        .padding(14)
-        .containerBackground(for: .widget) {
-            ZStack {
-                Color.black
-                RadialGradient(
-                    colors: [zoneColor(entry.zone).opacity(0.16), .clear],
-                    center: .leading,
-                    startRadius: 0,
-                    endRadius: 190
-                )
-            }
-        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .containerBackground(Color.black, for: .widget)
     }
 
     private var strainText: String {
@@ -228,8 +255,9 @@ struct OverviewWidgetView: View {
             Spacer(minLength: 4)
             Text(value)
                 .font(.system(size: 16, weight: .heavy).monospacedDigit())
-                .fontWidth(.condensed)
                 .foregroundStyle(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
         }
     }
 }
