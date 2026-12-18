@@ -256,8 +256,8 @@ struct TripleRingView: View {
     }
 }
 
-/// WHOOP-style Daily Overview: large recovery dial with Strain and Sleep
-/// tiles underneath. Tapping opens the full overview.
+/// WHOOP-style Daily Overview: Recovery, Strain and Sleep side by side in
+/// one row. Tapping opens the full overview.
 struct TodayOverviewCard: View {
     @Environment(AppModel.self) private var model
 
@@ -281,12 +281,23 @@ struct TodayOverviewCard: View {
         let sleepHasData = sleep?.hasData == true
         let strainProgress = strain.map { min(1, $0.strain / 21) }
         let strainMarker = target.map { $0 / 21 }
-        let strainUnit = target.map {
-            String(format: model.loc("von 21 · Ziel %.1f", "of 21 · target %.1f"), $0)
+        let recoverySub: String = {
+            if let recovery {
+                return recovery.calibrating
+                    ? model.loc("Kalibriert", "Calibrating")
+                    : Theme.recoveryTitle(recovery.zone)
+            }
+            return model.loc("Keine Daten", "No data")
+        }()
+        let strainSub = target.map {
+            String(format: model.loc("Ziel %.1f", "Target %.1f"), $0)
         } ?? model.loc("von 21", "of 21")
+        let sleepSub = sleepHasData
+            ? "\(Fmt.hm(sleep?.sleptMinutes ?? 0)) h"
+            : model.loc("keine Daten", "no data")
 
         WhoopHeroCard(accent: recoveryColor) {
-            VStack(spacing: 18) {
+            VStack(spacing: 14) {
                 HStack {
                     Text(model.loc("Tagesübersicht", "Daily overview").uppercased())
                         .font(Theme.label(11, .heavy))
@@ -298,131 +309,107 @@ struct TodayOverviewCard: View {
                         .foregroundStyle(Theme.textTertiary)
                 }
 
-                RingGauge(
-                    progress: recovery.map { Double($0.score) / 100 } ?? 0,
-                    color: recoveryColor,
-                    lineWidth: 16
-                ) {
-                    VStack(spacing: -6) {
-                        Text(recovery.map { "\($0.score)" } ?? "–")
-                            .font(Theme.display(66, .black))
-                            .monospacedDigit()
-                            .foregroundStyle(Theme.textPrimary)
-                        Text("%")
-                            .font(Theme.label(13, .heavy))
-                            .foregroundStyle(Theme.textSecondary)
-                    }
-                }
-                .frame(width: 176, height: 176)
-
-                VStack(spacing: 4) {
-                    Text("RECOVERY")
-                        .font(Theme.label(12, .heavy))
-                        .kerning(2.4)
-                        .foregroundStyle(Theme.textSecondary)
-                    if let recovery {
-                        Text(Theme.recoveryTitle(recovery.zone).uppercased())
-                            .font(Theme.label(13, .heavy))
-                            .kerning(1.4)
-                            .foregroundStyle(recoveryColor)
-                        if recovery.calibrating {
-                            Text(model.loc("Baseline kalibriert noch (< 5 Nächte)", "Baseline still calibrating (< 5 nights)"))
-                                .font(.system(size: 10, weight: .semibold))
-                                .foregroundStyle(Theme.yellow)
+                HStack(alignment: .top, spacing: 6) {
+                    metricColumn(
+                        title: "RECOVERY",
+                        color: recoveryColor,
+                        sub: recoverySub,
+                        subColor: recovery != nil ? recoveryColor : Theme.textTertiary,
+                        dimmed: recovery == nil
+                    ) {
+                        RingGauge(
+                            progress: recovery.map { Double($0.score) / 100 } ?? 0,
+                            color: recoveryColor,
+                            lineWidth: 8
+                        ) {
+                            gaugeCenter(value: recovery.map { "\($0.score)" } ?? "–", unit: "%")
                         }
-                    } else {
-                        Text(model.loc("Keine Daten", "No data").uppercased())
-                            .font(Theme.label(12, .heavy))
-                            .kerning(1.4)
-                            .foregroundStyle(Theme.textTertiary)
                     }
-                }
 
-                HStack(spacing: 10) {
-                    miniTile(
+                    metricColumn(
                         title: "STRAIN",
                         color: Theme.strainBlue,
-                        value: strain.map { String(format: "%.1f", $0.strain) } ?? "–",
-                        unit: strainUnit,
-                        progress: strainProgress,
-                        marker: strainMarker,
-                        ringStyle: .arc
-                    )
-                    miniTile(
+                        sub: strainSub,
+                        subColor: Theme.strainBlue,
+                        dimmed: strain == nil
+                    ) {
+                        ArcGauge(
+                            fraction: strainProgress ?? 0,
+                            color: Theme.strainBlue,
+                            lineWidth: 8,
+                            marker: strainMarker
+                        ) {
+                            gaugeCenter(value: strain.map { String(format: "%.1f", $0.strain) } ?? "–", unit: model.loc("VON 21", "OF 21"))
+                        }
+                    }
+
+                    metricColumn(
                         title: model.loc("SCHLAF", "SLEEP").uppercased(),
                         color: Theme.sleepPurple,
-                        value: sleepHasData ? "\(Int((sleep?.performance ?? 0).rounded()))%" : "–",
-                        unit: sleepHasData ? "\(Fmt.hm(sleep?.sleptMinutes ?? 0)) h" : model.loc("keine Daten", "no data"),
-                        progress: sleepHasData ? (sleep?.performance ?? 0) / 100 : nil,
-                        marker: nil,
-                        ringStyle: .ring
-                    )
-                }
-            }
-        }
-    }
-
-    private enum MiniGaugeStyle {
-        case ring
-        case arc
-    }
-
-    private func miniTile(
-        title: String,
-        color: Color,
-        value: String,
-        unit: String,
-        progress: Double?,
-        marker: Double?,
-        ringStyle: MiniGaugeStyle
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 6) {
-                Circle().fill(color).frame(width: 6, height: 6)
-                Text(title)
-                    .font(Theme.label(10, .heavy))
-                    .kerning(1.4)
-                    .foregroundStyle(Theme.textSecondary)
-            }
-            HStack(alignment: .center, spacing: 10) {
-                Group {
-                    switch ringStyle {
-                    case .ring:
-                        RingGauge(progress: progress ?? 0, color: color, lineWidth: 7) { EmptyView() }
-                    case .arc:
-                        ArcGauge(fraction: progress ?? 0, color: color, lineWidth: 7, marker: marker) { EmptyView() }
+                        sub: sleepSub,
+                        subColor: sleepHasData ? Theme.sleepPurple : Theme.textTertiary,
+                        dimmed: !sleepHasData
+                    ) {
+                        RingGauge(
+                            progress: sleepHasData ? (sleep?.performance ?? 0) / 100 : 0,
+                            color: Theme.sleepPurple,
+                            lineWidth: 8
+                        ) {
+                            gaugeCenter(value: sleepHasData ? "\(Int((sleep?.performance ?? 0).rounded()))" : "–", unit: "%")
+                        }
                     }
                 }
-                .frame(width: 54, height: 54)
-                .opacity(progress == nil ? 0.4 : 1)
-
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(value)
-                        .font(Theme.display(25, .heavy))
-                        .monospacedDigit()
-                        .foregroundStyle(Theme.textPrimary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.65)
-                    Text(unit)
-                        .font(Theme.label(9, .bold))
-                        .kerning(0.5)
-                        .foregroundStyle(Theme.textSecondary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                }
-                Spacer(minLength: 0)
             }
         }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(Color.white.opacity(0.045))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(Theme.stroke.opacity(0.75), lineWidth: 1)
-        )
+    }
+
+    private func gaugeCenter(value: String, unit: String) -> some View {
+        VStack(spacing: -4) {
+            Text(value)
+                .font(Theme.display(27, .black))
+                .monospacedDigit()
+                .foregroundStyle(Theme.textPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.55)
+            Text(unit)
+                .font(Theme.label(7, .heavy))
+                .kerning(0.5)
+                .foregroundStyle(Theme.textSecondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+        .padding(.horizontal, 4)
+    }
+
+    private func metricColumn<G: View>(
+        title: String,
+        color: Color,
+        sub: String,
+        subColor: Color,
+        dimmed: Bool,
+        @ViewBuilder gauge: () -> G
+    ) -> some View {
+        VStack(spacing: 7) {
+            HStack(spacing: 4) {
+                Circle().fill(color).frame(width: 5, height: 5)
+                Text(title)
+                    .font(Theme.label(9, .heavy))
+                    .kerning(1.0)
+                    .foregroundStyle(Theme.textSecondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.65)
+            }
+            gauge()
+                .frame(width: 88, height: 88)
+                .opacity(dimmed ? 0.35 : 1)
+            Text(sub.uppercased())
+                .font(Theme.label(8, .heavy))
+                .kerning(0.6)
+                .foregroundStyle(subColor)
+                .lineLimit(1)
+                .minimumScaleFactor(0.65)
+        }
+        .frame(maxWidth: .infinity)
     }
 }
 
