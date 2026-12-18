@@ -51,6 +51,20 @@ enum DashboardModule: String, CaseIterable, Codable, Identifiable {
         case .journal: return "checklist"
         }
     }
+
+    var accent: Color {
+        switch self {
+        case .overview: return Theme.textPrimary
+        case .recovery: return Theme.green
+        case .age: return Theme.teal
+        case .sleep: return Theme.sleepPurple
+        case .strain: return Theme.strainBlue
+        case .workouts: return Theme.strainBlue
+        case .steps: return Theme.green
+        case .health: return Theme.green
+        case .journal: return Theme.green
+        }
+    }
 }
 
 // MARK: - Anpassen-Sheet
@@ -62,39 +76,56 @@ struct DashboardCustomizeSheet: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                Section {
-                    ForEach(model.moduleOrder) { module in
-                        HStack(spacing: 12) {
-                            Image(systemName: module.symbol)
-                                .foregroundStyle(Theme.teal)
-                                .frame(width: 26)
-                            Text(module.title(model.language))
-                                .foregroundStyle(Theme.textPrimary)
-                            Spacer()
-                            Toggle("", isOn: Binding(
-                                get: { !model.hiddenModules.contains(module) },
-                                set: { model.setModule(module, visible: $0) }
-                            ))
-                            .labelsHidden()
-                            .tint(Theme.teal)
+            ZStack {
+                Theme.bg.ignoresSafeArea()
+                List {
+                    Section {
+                        ForEach(model.moduleOrder) { module in
+                            HStack(spacing: 12) {
+                                ZStack {
+                                    Circle()
+                                        .fill(module.accent.opacity(0.14))
+                                        .frame(width: 32, height: 32)
+                                    Image(systemName: module.symbol)
+                                        .font(.system(size: 13, weight: .bold))
+                                        .foregroundStyle(module.accent)
+                                }
+                                Text(module.title(model.language).uppercased())
+                                    .font(Theme.label(11, .bold))
+                                    .kerning(0.8)
+                                    .foregroundStyle(Theme.textPrimary)
+                                Spacer()
+                                Toggle("", isOn: Binding(
+                                    get: { !model.hiddenModules.contains(module) },
+                                    set: { model.setModule(module, visible: $0) }
+                                ))
+                                .labelsHidden()
+                                .tint(Theme.green)
+                            }
+                            .listRowBackground(Theme.card)
+                            .listRowSeparatorTint(Theme.hairline)
                         }
+                        .onMove { from, to in
+                            model.moveModules(from: from, to: to)
+                        }
+                    } footer: {
+                        Text(model.loc("Ziehen zum Sortieren, Schalter zum Ein-/Ausblenden. Gilt für die Heute-Seite.", "Drag to reorder, toggle to show/hide. Applies to the Today page."))
                     }
-                    .onMove { from, to in
-                        model.moveModules(from: from, to: to)
-                    }
-                } footer: {
-                    Text(model.loc("Ziehen zum Sortieren, Schalter zum Ein-/Ausblenden. Gilt für die Heute-Seite.", "Drag to reorder, toggle to show/hide. Applies to the Today page."))
                 }
+                .environment(\.editMode, .constant(.active))
+                .scrollContentBackground(.hidden)
+                .background(Theme.bg)
             }
-            .environment(\.editMode, .constant(.active))
-            .scrollContentBackground(.hidden)
-            .background(Theme.bg)
             .navigationTitle(model.loc("Heute anpassen", "Customize Today"))
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(Theme.bg, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbarColorScheme(.dark, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(model.loc("Fertig", "Done")) { dismiss() }
+                        .font(Theme.label(11, .heavy))
+                        .foregroundStyle(Theme.green)
                 }
             }
         }
@@ -111,35 +142,45 @@ struct WorkoutsCard: View {
         NavigationLink {
             StrainDetailView()
         } label: {
-            SectionCard(model.loc("Sport", "Workouts")) {
+            SectionCard(model.loc("Sport", "Workouts"), accent: Theme.strainBlue) {
                 if let record = model.selectedRecord, !record.workouts.isEmpty {
-                    VStack(spacing: 10) {
-                        ForEach(record.workouts, id: \.id) { workout in
+                    VStack(spacing: 0) {
+                        ForEach(Array(record.workouts.enumerated()), id: \.element.id) { index, workout in
                             HStack(spacing: 12) {
-                                Image(systemName: "figure.run")
-                                    .font(.title3)
-                                    .foregroundStyle(Theme.strainBlue)
-                                    .frame(width: 30)
+                                ZStack {
+                                    Circle()
+                                        .fill(Theme.strainBlue.opacity(0.14))
+                                        .frame(width: 36, height: 36)
+                                    Image(systemName: "figure.run")
+                                        .font(.system(size: 14, weight: .bold))
+                                        .foregroundStyle(Theme.strainBlue)
+                                }
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(workout.name)
-                                        .font(.subheadline.weight(.semibold))
+                                        .font(.system(size: 14, weight: .semibold))
                                         .foregroundStyle(Theme.textPrimary)
                                     Text("\(Fmt.clock(workout.start))\(model.loc(" Uhr", "")) · \(Int(workout.durationMinutes.rounded())) min"
                                          + (workout.averageHR.map { " · Ø \(Int($0.rounded()))" } ?? ""))
-                                        .font(.caption)
+                                        .font(.system(size: 11, weight: .medium))
                                         .foregroundStyle(Theme.textSecondary)
                                 }
                                 Spacer()
                                 if let strain = workout.strain {
-                                    VStack(spacing: 0) {
+                                    VStack(spacing: -1) {
                                         Text(String(format: "%.1f", strain))
-                                            .font(.system(.title3, design: .rounded).weight(.bold))
+                                            .font(Theme.display(21, .heavy))
+                                            .monospacedDigit()
                                             .foregroundStyle(Theme.strainBlue)
-                                        Text("Strain")
-                                            .font(.caption2)
+                                        Text("STRAIN")
+                                            .font(Theme.label(8, .heavy))
+                                            .kerning(0.8)
                                             .foregroundStyle(Theme.textSecondary)
                                     }
                                 }
+                            }
+                            .padding(.vertical, 9)
+                            if index < record.workouts.count - 1 {
+                                Divider().overlay(Theme.hairline)
                             }
                         }
                     }
@@ -160,15 +201,17 @@ struct StepsCard: View {
     private static let goal = 8000.0
 
     var body: some View {
-        SectionCard(model.loc("Schritte", "Steps")) {
+        SectionCard(model.loc("Schritte", "Steps"), accent: Theme.green) {
             if let steps = model.selectedRecord?.steps {
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(alignment: .firstTextBaseline, spacing: 7) {
                         Text("\(steps)")
-                            .font(.system(.title2, design: .rounded).weight(.bold))
+                            .font(Theme.display(32, .black))
+                            .monospacedDigit()
                             .foregroundStyle(Theme.textPrimary)
-                        Text(model.loc("von \(Int(Self.goal)) Schritten", "of \(Int(Self.goal)) steps"))
-                            .font(.caption)
+                        Text(model.loc("VON \(Int(Self.goal)) SCHRITTEN", "OF \(Int(Self.goal)) STEPS"))
+                            .font(Theme.label(9, .heavy))
+                            .kerning(1.0)
                             .foregroundStyle(Theme.textSecondary)
                         Spacer()
                         if Double(steps) >= Self.goal {
@@ -178,10 +221,10 @@ struct StepsCard: View {
                     }
                     GeometryReader { geo in
                         ZStack(alignment: .leading) {
-                            Capsule().fill(Theme.cardElevated)
+                            Capsule().fill(Color.white.opacity(0.07))
                             Capsule()
                                 .fill(Double(steps) >= Self.goal ? Theme.green : Theme.teal)
-                                .frame(width: max(4, geo.size.width * CGFloat(min(1, Double(steps) / Self.goal))))
+                                .frame(width: max(5, geo.size.width * CGFloat(min(1, Double(steps) / Self.goal))))
                         }
                     }
                     .frame(height: 8)

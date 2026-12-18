@@ -9,23 +9,57 @@ struct SettingsView: View {
     var body: some View {
         @Bindable var model = model
         NavigationStack {
-            Form {
-                languageSection
-                connectionSection
-                syncSection
-                notificationsSection
-                ProfileFields(model: model)
-                calculationSection(model: $model)
-                demoSection
-                dataSection
-                aboutSection
+            ZStack {
+                Theme.bg.ignoresSafeArea()
+                Form {
+                    headerSection
+                    languageSection
+                    connectionSection
+                    syncSection
+                    notificationsSection
+                    ProfileFields(model: model)
+                    calculationSection(model: $model)
+                    demoSection
+                    dataSection
+                    aboutSection
+                }
+                .scrollContentBackground(.hidden)
+                .background(Theme.bg)
+                .tint(Theme.green)
+                .listRowBackground(Theme.card)
+                .listRowSeparatorTint(Theme.hairline)
+                .listSectionSpacing(16)
+                .environment(\.defaultMinListRowHeight, 44)
             }
-            .scrollContentBackground(.hidden)
-            .background(Theme.bg)
-            .navigationTitle(model.loc("Mehr", "More"))
+            .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showConnectSheet) {
                 ConnectSheet()
             }
+        }
+    }
+
+    private func sectionTitle(_ text: String) -> some View {
+        Text(text.uppercased())
+            .font(Theme.label(10, .heavy))
+            .kerning(1.6)
+            .foregroundStyle(Theme.textSecondary)
+            .textCase(nil)
+    }
+
+    private var headerSection: some View {
+        Section {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("PULSE")
+                    .font(Theme.label(11, .heavy))
+                    .kerning(2.6)
+                    .foregroundStyle(Theme.green)
+                Text(model.loc("Mehr", "More"))
+                    .font(Theme.display(30, .heavy))
+                    .foregroundStyle(Theme.textPrimary)
+            }
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
         }
     }
 
@@ -40,7 +74,7 @@ struct SettingsView: View {
                 }
             }
         } header: {
-            Text(model.loc("Sprache", "Language"))
+            sectionTitle(model.loc("Sprache", "Language"))
         }
     }
 
@@ -52,8 +86,10 @@ struct SettingsView: View {
                 HStack(spacing: 6) {
                     Circle()
                         .fill(model.isConnected ? Theme.green : Theme.textSecondary)
-                        .frame(width: 8, height: 8)
-                    Text(model.isConnected ? model.loc("Verbunden", "Connected") : model.loc("Nicht verbunden", "Not connected"))
+                        .frame(width: 7, height: 7)
+                    Text((model.isConnected ? model.loc("Verbunden", "Connected") : model.loc("Nicht verbunden", "Not connected")).uppercased())
+                        .font(Theme.label(10, .bold))
+                        .kerning(0.6)
                 }
             }
             if let name = model.profileName {
@@ -68,7 +104,7 @@ struct SettingsView: View {
                 }
             }
         } header: {
-            Text("Google Health")
+            sectionTitle("Google Health")
         } footer: {
             Text(model.loc("Hinweis: Solange dein Google-Cloud-Projekt im Status „Testing“ ist, läuft die Anmeldung alle 7 Tage ab und muss per „Neu verbinden“ erneuert werden.", "Note: while your Google Cloud project is in Testing status, the sign-in expires every 7 days and must be renewed via Reconnect."))
         }
@@ -78,7 +114,7 @@ struct SettingsView: View {
 
     private var syncSection: some View {
         @Bindable var model = model
-        return Section(model.loc("Synchronisierung", "Sync")) {
+        return Section {
             Button {
                 Task { await model.syncNow() }
             } label: {
@@ -111,6 +147,8 @@ struct SettingsView: View {
             NavigationLink(model.loc("Sync-Protokoll", "Sync log")) {
                 SyncLogView()
             }
+        } header: {
+            sectionTitle(model.loc("Synchronisierung", "Sync"))
         }
     }
 
@@ -122,8 +160,9 @@ struct SettingsView: View {
                 get: { model.notificationsEnabled },
                 set: { on in Task { await model.setNotifications(enabled: on) } }
             ))
+            .tint(Theme.green)
         } header: {
-            Text(model.loc("Benachrichtigungen", "Notifications"))
+            sectionTitle(model.loc("Benachrichtigungen", "Notifications"))
         } footer: {
             Text(model.loc("Morgens: deine Recovery nach dem Hintergrund-Sync – oder um 7:30 die Bitte, kurz zu öffnen, falls iOS den Sync noch nicht ausgeführt hat. Abends: Erinnerung ~30 min vor deiner empfohlenen Zubettgehzeit. Dazu Gesundheits-Warnungen in der Morgen-Meldung und eine Warnung, bevor die Google-Verbindung (7 Tage) abläuft. Alles rein lokal, nichts wird geraten – Zahlen kommen nur aus echten Syncs.", "Mornings: your recovery after the background sync – or a 7:30 reminder to open the app briefly if iOS has not run the sync yet. Evenings: a reminder ~30 min before your recommended bedtime. Plus health warnings in the morning message and an alert before the Google connection (7 days) expires. All local, nothing is guessed – numbers only come from real syncs."))
         }
@@ -150,7 +189,7 @@ struct SettingsView: View {
                 }
             }
         } header: {
-            Text(self.model.loc("Berechnung", "Calculation"))
+            sectionTitle(self.model.loc("Berechnung", "Calculation"))
         } footer: {
             Text(self.model.loc("Max. HF automatisch = Tanaka-Formel (208 − 0,7 × Alter). Alter und Geschlecht bestimmen zudem die Normkurven fürs Pulse Alter. Alle Scores werden bei Änderungen sofort neu berechnet.", "Automatic max HR = Tanaka formula (208 − 0.7 × age). Age and sex also determine the Pulse Age reference curves. All scores are recalculated immediately on changes."))
         }
@@ -207,10 +246,10 @@ struct SettingsView: View {
 
     private var aboutSection: some View {
         Section(model.loc("Über", "About")) {
-            LabeledContent("App", value: "Pulse 1.0")
+            LabeledContent("App", value: "Pulse")
             LabeledContent(model.loc("Datenquelle", "Data source"), value: "Google Health API (v4)")
             Text(model.loc("Pulse liest die Daten deiner Fitbit Air über die Google Health API (Nachfolger der Fitbit Web API, die im September 2026 abgeschaltet wird) und berechnet daraus Whoop-artige Recovery-, Strain- und Schlaf-Scores – rein lokal, ohne Abo.", "Pulse reads your Fitbit Air data via the Google Health API (successor of the Fitbit Web API, shutting down September 2026) and computes Whoop-style recovery, strain and sleep scores – fully local, no subscription."))
-                .font(.footnote)
+                .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(Theme.textSecondary)
         }
     }
@@ -222,28 +261,36 @@ struct SyncLogView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        List {
-            if model.syncLog.isEmpty {
-                Text(model.loc("Noch kein Sync in dieser Sitzung.", "No sync in this session yet."))
-                    .foregroundStyle(Theme.textSecondary)
-            } else {
-                ForEach(model.syncLog) { entry in
-                    HStack(alignment: .top, spacing: 10) {
-                        Image(systemName: entry.isError ? "exclamationmark.circle.fill" : "checkmark.circle.fill")
-                            .foregroundStyle(entry.isError ? Theme.yellow : Theme.green)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(entry.metric)
-                                .font(.subheadline.weight(.semibold))
-                            Text(entry.detail)
-                                .font(.caption)
-                                .foregroundStyle(Theme.textSecondary)
+        ZStack {
+            Theme.bg.ignoresSafeArea()
+            List {
+                if model.syncLog.isEmpty {
+                    Text(model.loc("Noch kein Sync in dieser Sitzung.", "No sync in this session yet."))
+                        .foregroundStyle(Theme.textSecondary)
+                        .listRowBackground(Theme.card)
+                } else {
+                    ForEach(model.syncLog) { entry in
+                        HStack(alignment: .top, spacing: 10) {
+                            Image(systemName: entry.isError ? "exclamationmark.circle.fill" : "checkmark.circle.fill")
+                                .foregroundStyle(entry.isError ? Theme.yellow : Theme.green)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(entry.metric)
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundStyle(Theme.textPrimary)
+                                Text(entry.detail)
+                                    .font(.system(size: 11, weight: .medium))
+                                    .foregroundStyle(Theme.textSecondary)
+                            }
                         }
+                        .listRowBackground(Theme.card)
+                        .listRowSeparatorTint(Theme.hairline)
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(Theme.bg)
         }
-        .scrollContentBackground(.hidden)
-        .background(Theme.bg)
+        .whoopScreen()
         .navigationTitle(model.loc("Sync-Protokoll", "Sync log"))
         .navigationBarTitleDisplayMode(.inline)
     }

@@ -50,10 +50,12 @@ struct HRDayChart: View {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 if let s = selectedSample {
                     Text("\(Int(s.bpm.rounded()))")
-                        .font(.system(.title3, design: .rounded).weight(.bold))
+                        .font(Theme.display(24, .heavy))
+                        .monospacedDigit()
                         .foregroundStyle(Theme.red)
-                    Text("bpm · \(Fmt.clock(s.t))\(Fmt.language == .de ? " Uhr" : "")")
-                        .font(.caption)
+                    Text("bpm · \(Fmt.clock(s.t))\(Fmt.language == .de ? " Uhr" : "")".uppercased())
+                        .font(Theme.label(9, .bold))
+                        .kerning(0.8)
                         .foregroundStyle(Theme.textSecondary)
                 }
                 Spacer()
@@ -62,18 +64,30 @@ struct HRDayChart: View {
 
             Chart {
                 ForEach(display, id: \.t) { sample in
+                    AreaMark(
+                        x: .value("Zeit", sample.t),
+                        y: .value("Puls", sample.bpm)
+                    )
+                    .foregroundStyle(
+                        LinearGradient(
+                            colors: [Theme.red.opacity(0.22), Theme.red.opacity(0.0)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                    .interpolationMethod(.monotone)
                     LineMark(
                         x: .value("Zeit", sample.t),
                         y: .value("Puls", sample.bpm)
                     )
-                    .foregroundStyle(Theme.red.opacity(0.9))
+                    .foregroundStyle(Theme.red)
                     .interpolationMethod(.monotone)
-                    .lineStyle(StrokeStyle(lineWidth: 1.4))
+                    .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round))
                 }
 
                 if let s = selectedSample {
                     RuleMark(x: .value("Zeit", s.t))
-                        .foregroundStyle(Theme.textSecondary.opacity(0.45))
+                        .foregroundStyle(Theme.textSecondary.opacity(0.4))
                         .lineStyle(StrokeStyle(lineWidth: 1))
                     PointMark(
                         x: .value("Zeit", s.t),
@@ -87,15 +101,15 @@ struct HRDayChart: View {
             .chartXSelection(value: $selectedTime)
             .chartXAxis {
                 AxisMarks(values: .stride(by: .hour, count: 6)) { _ in
-                    AxisGridLine().foregroundStyle(Theme.stroke)
+                    AxisGridLine().foregroundStyle(Theme.hairline)
                     AxisValueLabel(format: .dateTime.hour())
-                        .foregroundStyle(Theme.textSecondary)
+                        .foregroundStyle(Theme.textTertiary)
                 }
             }
             .chartYAxis {
                 AxisMarks(position: .trailing) { _ in
-                    AxisGridLine().foregroundStyle(Theme.stroke)
-                    AxisValueLabel().foregroundStyle(Theme.textSecondary)
+                    AxisGridLine().foregroundStyle(Theme.hairline)
+                    AxisValueLabel().foregroundStyle(Theme.textTertiary)
                 }
             }
             .frame(height: 160)
@@ -116,7 +130,7 @@ struct RecoveryBarsChart: View {
                 y: .value("Recovery", point.value)
             )
             .foregroundStyle(Theme.recoveryColor(score: Int(point.value)))
-            .cornerRadius(3)
+            .cornerRadius(4)
         }
         .chartYScale(domain: 0...100)
         .chartXAxis { defaultXAxis() }
@@ -139,7 +153,7 @@ struct StrainLineChart: View {
             )
             .foregroundStyle(
                 LinearGradient(
-                    colors: [Theme.strainBlue.opacity(0.35), Theme.strainBlue.opacity(0.02)],
+                    colors: [Theme.strainBlue.opacity(0.34), Theme.strainBlue.opacity(0.0)],
                     startPoint: .top,
                     endPoint: .bottom
                 )
@@ -152,7 +166,9 @@ struct StrainLineChart: View {
             )
             .foregroundStyle(Theme.strainBlue)
             .interpolationMethod(.monotone)
-            .lineStyle(StrokeStyle(lineWidth: 2))
+            .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round))
+            .symbol(.circle)
+            .symbolSize(18)
         }
         .chartYScale(domain: 0...21)
         .chartXAxis { defaultXAxis() }
@@ -176,15 +192,21 @@ struct SleepTrendChart: View {
                     x: .value("Tag", point.date, unit: barUnit),
                     y: .value("Stunden", point.value / 60)
                 )
-                .foregroundStyle(Theme.sleepPurple.opacity(0.85))
-                .cornerRadius(3)
+                .foregroundStyle(
+                    LinearGradient(
+                        colors: [Theme.sleepPurple, Theme.sleepPurple.opacity(0.55)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .cornerRadius(4)
             }
             ForEach(need) { point in
                 LineMark(
                     x: .value("Tag", point.date, unit: .day),
                     y: .value("Bedarf", point.value / 60)
                 )
-                .foregroundStyle(.white.opacity(0.7))
+                .foregroundStyle(.white.opacity(0.75))
                 .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [4, 4]))
             }
         }
@@ -220,20 +242,32 @@ struct BaselineLineChart: View {
                         yStart: .value("unten", band.lower),
                         yEnd: .value("oben", band.upper)
                     )
-                    .foregroundStyle(color.opacity(0.10))
+                    .foregroundStyle(color.opacity(0.12))
                 }
                 RuleMark(y: .value("Ø", band.mean))
-                    .foregroundStyle(color.opacity(0.45))
+                    .foregroundStyle(color.opacity(0.5))
                     .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 4]))
             }
             ForEach(points) { point in
+                AreaMark(
+                    x: .value("Tag", point.date, unit: .day),
+                    y: .value("Wert", point.value)
+                )
+                .foregroundStyle(
+                    LinearGradient(
+                        colors: [color.opacity(0.18), color.opacity(0.0)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .interpolationMethod(.monotone)
                 LineMark(
                     x: .value("Tag", point.date, unit: .day),
                     y: .value("Wert", point.value)
                 )
                 .foregroundStyle(color)
                 .interpolationMethod(.monotone)
-                .lineStyle(StrokeStyle(lineWidth: 2))
+                .lineStyle(StrokeStyle(lineWidth: 2.3, lineCap: .round))
                 .symbol(.circle)
                 .symbolSize(16)
             }
@@ -278,7 +312,7 @@ struct RecoveryStrainChart: View {
                     )
                     .foregroundStyle(Theme.green)
                     .interpolationMethod(.monotone)
-                    .lineStyle(StrokeStyle(lineWidth: 2.5))
+                    .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round))
                 }
                 ForEach(strain) { point in
                     LineMark(
@@ -288,7 +322,7 @@ struct RecoveryStrainChart: View {
                     )
                     .foregroundStyle(Theme.strainBlue)
                     .interpolationMethod(.monotone)
-                    .lineStyle(StrokeStyle(lineWidth: 2))
+                    .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round))
                     .symbol(.circle)
                     .symbolSize(showStrainSymbols ? 14 : 0)
                 }
@@ -300,7 +334,7 @@ struct RecoveryStrainChart: View {
 
             HStack(spacing: 14) {
                 HStack(spacing: 5) {
-                    RoundedRectangle(cornerRadius: 2).fill(Theme.green.opacity(0.6)).frame(width: 10, height: 10)
+                    RoundedRectangle(cornerRadius: 2).fill(Theme.green.opacity(0.75)).frame(width: 10, height: 10)
                     Text("Recovery (%)")
                 }
                 HStack(spacing: 5) {
@@ -311,7 +345,8 @@ struct RecoveryStrainChart: View {
                     Text("· \(aggregationNote)")
                 }
             }
-            .font(.caption2)
+            .font(Theme.label(9, .bold))
+            .kerning(0.6)
             .foregroundStyle(Theme.textSecondary)
         }
     }
@@ -324,18 +359,32 @@ struct Sparkline: View {
     let color: Color
 
     var body: some View {
-        Chart(points) { point in
-            LineMark(
-                x: .value("Tag", point.date, unit: .day),
-                y: .value("Wert", point.value)
-            )
-            .foregroundStyle(color)
-            .interpolationMethod(.monotone)
-            .lineStyle(StrokeStyle(lineWidth: 1.5))
+        Chart {
+            ForEach(points) { point in
+                AreaMark(
+                    x: .value("Tag", point.date, unit: .day),
+                    y: .value("Wert", point.value)
+                )
+                .foregroundStyle(
+                    LinearGradient(
+                        colors: [color.opacity(0.25), color.opacity(0.0)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .interpolationMethod(.monotone)
+                LineMark(
+                    x: .value("Tag", point.date, unit: .day),
+                    y: .value("Wert", point.value)
+                )
+                .foregroundStyle(color)
+                .interpolationMethod(.monotone)
+                .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round))
+            }
         }
         .chartXAxis(.hidden)
         .chartYAxis(.hidden)
-        .frame(height: 36)
+        .frame(height: 44)
     }
 }
 
@@ -343,15 +392,15 @@ struct Sparkline: View {
 
 func defaultXAxis() -> some AxisContent {
     AxisMarks(values: .automatic(desiredCount: 5)) { _ in
-        AxisGridLine().foregroundStyle(Theme.stroke)
+        AxisGridLine().foregroundStyle(Theme.hairline)
         AxisValueLabel(format: .dateTime.day().month())
-            .foregroundStyle(Theme.textSecondary)
+            .foregroundStyle(Theme.textTertiary)
     }
 }
 
 func defaultYAxis() -> some AxisContent {
     AxisMarks(position: .trailing) { _ in
-        AxisGridLine().foregroundStyle(Theme.stroke)
-        AxisValueLabel().foregroundStyle(Theme.textSecondary)
+        AxisGridLine().foregroundStyle(Theme.hairline)
+        AxisValueLabel().foregroundStyle(Theme.textTertiary)
     }
 }

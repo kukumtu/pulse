@@ -13,7 +13,7 @@ struct RootView: View {
             }
         }
         .preferredColorScheme(.dark)
-        .tint(Theme.teal)
+        .tint(.white)
         .sheet(isPresented: Binding(
             get: { model.journalPromptDay != nil },
             set: { if !$0 { model.journalPromptDay = nil } }
@@ -31,15 +31,17 @@ struct MainTabs: View {
     var body: some View {
         TabView {
             DashboardView()
-                .tabItem { Label(model.loc("Heute", "Today"), systemImage: "gauge.with.needle") }
+                .tabItem { Label(model.loc("Heute", "Today"), systemImage: "house.fill") }
             TrendsView()
                 .tabItem { Label("Trends", systemImage: "chart.xyaxis.line") }
             HealthMonitorView()
-                .tabItem { Label(model.loc("Gesundheit", "Health"), systemImage: "heart.text.square.fill") }
+                .tabItem { Label(model.loc("Gesundheit", "Health"), systemImage: "waveform.path.ecg") }
             SettingsView()
-                .tabItem { Label(model.loc("Mehr", "More"), systemImage: "gearshape.fill") }
+                .tabItem { Label(model.loc("Mehr", "More"), systemImage: "ellipsis.circle.fill") }
         }
+        .tint(.white)
         .toolbarBackground(Theme.bg, for: .tabBar)
         .toolbarBackground(.visible, for: .tabBar)
+        .toolbarColorScheme(.dark, for: .tabBar)
     }
 }

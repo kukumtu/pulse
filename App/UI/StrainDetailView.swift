@@ -11,25 +11,26 @@ struct StrainDetailView: View {
     }
 
     var body: some View {
-        ZStack {
-            Theme.bg.ignoresSafeArea()
-            ScrollView {
-                VStack(spacing: 14) {
-                    if let strain = model.strain(for: model.selectedDayKey) {
-                        heroCard(strain)
-                        zonesCard(strain)
-                        hrCard
-                        workoutsCard
-                        trendCard
-                    } else {
+        ScrollView {
+            VStack(spacing: 16) {
+                if let strain = model.strain(for: model.selectedDayKey) {
+                    heroCard(strain)
+                    zonesCard(strain)
+                    hrCard
+                    workoutsCard
+                    trendCard
+                } else {
+                    SectionCard {
                         EmptyDataHint(text: model.loc("Keine Belastungsdaten für diesen Tag.", "No strain data for this day."))
                     }
                 }
-                .padding(.horizontal, 16)
-                .padding(.bottom, 24)
             }
+            .padding(.horizontal, 16)
+            .padding(.top, 4)
+            .padding(.bottom, 28)
         }
-        .navigationTitle(model.loc("Belastung", "Strain"))
+        .whoopScreen()
+        .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if model.strain(for: model.selectedDayKey) != nil {
@@ -38,6 +39,8 @@ struct StrainDetailView: View {
                         shareRequest = ShareRequest(workoutID: nil)
                     } label: {
                         Image(systemName: "square.and.arrow.up")
+                            .font(.system(size: 15, weight: .bold))
+                            .foregroundStyle(Theme.textPrimary)
                     }
                     .accessibilityLabel(model.loc("Als Bild teilen", "Share as image"))
                 }
@@ -56,45 +59,60 @@ struct StrainDetailView: View {
     }
 
     private func heroCard(_ strain: StrainResult) -> some View {
-        SectionCard {
-            VStack(spacing: 8) {
+        WhoopHeroCard(accent: Theme.strainBlue) {
+            VStack(spacing: 10) {
+                HStack {
+                    Text(Fmt.dayTitle(model.selectedDayKey).uppercased())
+                        .font(Theme.label(10, .heavy))
+                        .kerning(1.6)
+                        .foregroundStyle(Theme.textSecondary)
+                    Spacer()
+                    if let target = targetStrain {
+                        PillBadge(text: model.loc("Ziel \(String(format: "%.1f", target))", "Target \(String(format: "%.1f", target))"), color: Theme.strainBlue)
+                    }
+                }
+
                 ArcGauge(
                     fraction: strain.strain / 21,
                     color: Theme.strainBlue,
-                    lineWidth: 16,
+                    lineWidth: 18,
                     marker: targetStrain.map { $0 / 21 }
                 ) {
-                    VStack(spacing: 2) {
+                    VStack(spacing: -6) {
                         Text(String(format: "%.1f", strain.strain))
-                            .font(.system(size: 46, weight: .bold, design: .rounded))
+                            .font(Theme.display(80, .black))
+                            .monospacedDigit()
                             .foregroundStyle(Theme.textPrimary)
-                        Text(model.loc("Strain von 21", "Strain of 21"))
-                            .font(.caption)
+                        Text(model.loc("VON 21", "OF 21"))
+                            .font(Theme.label(10, .heavy))
+                            .kerning(1.4)
                             .foregroundStyle(Theme.textSecondary)
-                        if let target = targetStrain {
-                            Text(model.loc("Ziel \(String(format: "%.1f", target))", "Target \(String(format: "%.1f", target))"))
-                                .font(.caption2)
-                                .foregroundStyle(Theme.textSecondary.opacity(0.8))
-                        }
                     }
                 }
-                .frame(width: 180, height: 180)
-                .frame(maxWidth: .infinity)
+                .frame(width: 230, height: 230)
 
-                HStack(spacing: 20) {
+                Text("STRAIN")
+                    .font(Theme.label(12, .heavy))
+                    .kerning(2.6)
+                    .foregroundStyle(Theme.textSecondary)
+                    .padding(.top, 2)
+
+                HStack(spacing: 12) {
                     if let avg = strain.avgHR {
-                        StatCell(label: model.loc("Ø Puls", "Avg HR"), value: "\(Int(avg.rounded()))")
+                        StatCell(label: model.loc("Ø Puls", "Avg HR"), value: "\(Int(avg.rounded()))", sub: "bpm", color: Theme.strainBlue)
                     }
                     if let peak = strain.peakHR {
-                        StatCell(label: model.loc("Max. Puls", "Max HR"), value: "\(Int(peak.rounded()))")
+                        StatCell(label: model.loc("Max. Puls", "Max HR"), value: "\(Int(peak.rounded()))", sub: "bpm", color: Theme.textPrimary)
                     }
-                    StatCell(label: model.loc("Aktive Last", "Active load"), value: String(format: "%.0f", strain.rawLoad))
+                    StatCell(label: model.loc("Aktive Last", "Active load"), value: String(format: "%.0f", strain.rawLoad), sub: "load", color: Theme.textPrimary)
                 }
+                .padding(.top, 4)
 
                 Text(targetText(strain))
-                    .font(.footnote)
+                    .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(Theme.textSecondary)
                     .multilineTextAlignment(.center)
+                    .padding(.horizontal, 6)
             }
         }
     }
@@ -117,19 +135,19 @@ struct StrainDetailView: View {
 
     private func zonesCard(_ strain: StrainResult) -> some View {
         let active = strain.zoneMinutes.reduce(0, +)
-        return SectionCard(model.loc("Zeit in Intensitätszonen", "Time in intensity zones")) {
-            VStack(alignment: .leading, spacing: 12) {
+        return SectionCard(model.loc("Zeit in Intensitätszonen", "Time in intensity zones"), accent: Theme.strainBlue) {
+            VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 12) {
                     StatCell(label: model.loc("Aufgezeichnet", "Recorded"), value: durationText(strain.trackedMinutes))
                     StatCell(label: model.loc("Ruhe", "Rest"), value: durationText(strain.restMinutes))
-                    StatCell(label: model.loc("Aktiv", "Active"), value: durationText(active))
+                    StatCell(label: model.loc("Aktiv", "Active"), value: durationText(active), color: Theme.strainBlue)
                 }
                 if active >= 1 {
-                    Divider().background(Theme.stroke)
+                    Divider().overlay(Theme.hairline)
                     ZoneBarsView(zoneMinutes: strain.zoneMinutes)
                 } else if strain.trackedMinutes > 0 {
                     Text(model.loc("Heute keine Zeit oberhalb der Ruhezone – ein reiner Erholungstag. Die Zonen zählen nur aktive Belastung (ab ~20 % deiner Herzfrequenzreserve), nicht die ruhige Tragezeit.", "No time above the rest zone today – a pure recovery day. Zones only count active load (from ~20 % of your heart-rate reserve), not quiet wear time."))
-                        .font(.caption)
+                        .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(Theme.textSecondary)
                 } else {
                     EmptyDataHint(text: model.loc("Noch keine Herzfrequenzdaten für diesen Tag.", "No heart-rate data for this day yet."))
@@ -167,7 +185,7 @@ struct StrainDetailView: View {
     @ViewBuilder
     private var hrCard: some View {
         if let record = model.selectedRecord, !record.hrSamples.isEmpty {
-            SectionCard(model.loc("Herzfrequenz-Tagesverlauf", "Heart rate throughout the day")) {
+            SectionCard(model.loc("Herzfrequenz-Tagesverlauf", "Heart rate throughout the day"), accent: Theme.red) {
                 HRDayChart(samples: record.hrSamples)
             }
         }
@@ -176,31 +194,37 @@ struct StrainDetailView: View {
     @ViewBuilder
     private var workoutsCard: some View {
         if let record = model.selectedRecord, !record.workouts.isEmpty {
-            SectionCard(model.loc("Workouts", "Workouts")) {
-                VStack(spacing: 10) {
-                    ForEach(record.workouts, id: \.id) { workout in
+            SectionCard(model.loc("Workouts", "Workouts"), accent: Theme.strainBlue) {
+                VStack(spacing: 0) {
+                    ForEach(Array(record.workouts.enumerated()), id: \.element.id) { index, workout in
                         HStack(spacing: 12) {
-                            Image(systemName: "figure.run")
-                                .font(.title3)
-                                .foregroundStyle(Theme.strainBlue)
-                                .frame(width: 32)
+                            ZStack {
+                                Circle()
+                                    .fill(Theme.strainBlue.opacity(0.14))
+                                    .frame(width: 38, height: 38)
+                                Image(systemName: "figure.run")
+                                    .font(.system(size: 15, weight: .bold))
+                                    .foregroundStyle(Theme.strainBlue)
+                            }
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(workout.name)
-                                    .font(.subheadline.weight(.semibold))
+                                    .font(.system(size: 14, weight: .semibold))
                                     .foregroundStyle(Theme.textPrimary)
                                 Text("\(Fmt.clock(workout.start))\(model.loc(" Uhr", "")) · \(Int(workout.durationMinutes.rounded())) min"
                                      + (workout.averageHR.map { " · Ø \(Int($0.rounded()))" } ?? ""))
-                                    .font(.caption)
+                                    .font(.system(size: 11, weight: .medium))
                                     .foregroundStyle(Theme.textSecondary)
                             }
                             Spacer()
                             if let strain = workout.strain {
-                                VStack(spacing: 0) {
+                                VStack(spacing: -1) {
                                     Text(String(format: "%.1f", strain))
-                                        .font(.system(.title3, design: .rounded).weight(.bold))
+                                        .font(Theme.display(22, .heavy))
+                                        .monospacedDigit()
                                         .foregroundStyle(Theme.strainBlue)
-                                    Text("Strain")
-                                        .font(.caption2)
+                                    Text("STRAIN")
+                                        .font(Theme.label(8, .heavy))
+                                        .kerning(0.8)
                                         .foregroundStyle(Theme.textSecondary)
                                 }
                             }
@@ -208,11 +232,16 @@ struct StrainDetailView: View {
                                 shareRequest = ShareRequest(workoutID: workout.id)
                             } label: {
                                 Image(systemName: "square.and.arrow.up")
-                                    .font(.subheadline)
+                                    .font(.system(size: 13, weight: .bold))
                                     .foregroundStyle(Theme.textSecondary)
-                                    .frame(width: 32, height: 32)
+                                    .frame(width: 30, height: 30)
+                                    .background(Circle().fill(Theme.cardElevated))
                             }
                             .accessibilityLabel(model.loc("Workout als Bild teilen", "Share workout as image"))
+                        }
+                        .padding(.vertical, 10)
+                        if index < record.workouts.count - 1 {
+                            Divider().overlay(Theme.hairline)
                         }
                     }
                 }
@@ -221,7 +250,7 @@ struct StrainDetailView: View {
     }
 
     private var trendCard: some View {
-        SectionCard(model.loc("Strain – letzte 14 Tage", "Strain – last 14 days")) {
+        SectionCard(model.loc("Strain – letzte 14 Tage", "Strain – last 14 days"), accent: Theme.strainBlue) {
             let points = trendPoints(model.trend(14) { record in
                 model.strain(for: record.date)?.strain
             })

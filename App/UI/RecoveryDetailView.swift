@@ -4,55 +4,76 @@ struct RecoveryDetailView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        ZStack {
-            Theme.bg.ignoresSafeArea()
-            ScrollView {
-                VStack(spacing: 14) {
-                    if let recovery = model.recovery(for: model.selectedDayKey) {
-                        heroCard(recovery)
-                        componentsCard(recovery)
-                        hrvCard(recovery)
-                        rhrCard(recovery)
-                    } else {
+        ScrollView {
+            VStack(spacing: 16) {
+                if let recovery = model.recovery(for: model.selectedDayKey) {
+                    heroCard(recovery)
+                    componentsCard(recovery)
+                    hrvCard(recovery)
+                    rhrCard(recovery)
+                } else {
+                    SectionCard {
                         EmptyDataHint(text: model.loc("Keine Recovery-Daten für diesen Tag.", "No recovery data for this day."))
                     }
                 }
-                .padding(.horizontal, 16)
-                .padding(.bottom, 24)
             }
+            .padding(.horizontal, 16)
+            .padding(.top, 4)
+            .padding(.bottom, 28)
         }
-        .navigationTitle("Recovery")
+        .whoopScreen()
+        .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
     }
 
     private func heroCard(_ recovery: RecoveryResult) -> some View {
-        SectionCard {
-            VStack(spacing: 12) {
+        let color = Theme.recoveryColor(zone: recovery.zone)
+        return WhoopHeroCard(accent: color) {
+            VStack(spacing: 14) {
+                HStack {
+                    Text(Fmt.dayTitle(model.selectedDayKey).uppercased())
+                        .font(Theme.label(10, .heavy))
+                        .kerning(1.6)
+                        .foregroundStyle(Theme.textSecondary)
+                    Spacer()
+                    if recovery.calibrating {
+                        PillBadge(text: model.loc("Kalibriert", "Calibrating"), color: Theme.yellow)
+                    }
+                }
+
                 RingGauge(
                     progress: Double(recovery.score) / 100,
-                    color: Theme.recoveryColor(zone: recovery.zone),
-                    lineWidth: 18
+                    color: color,
+                    lineWidth: 20
                 ) {
-                    VStack(spacing: 2) {
+                    VStack(spacing: -8) {
                         Text("\(recovery.score)")
-                            .font(.system(size: 52, weight: .bold, design: .rounded))
+                            .font(Theme.display(88, .black))
+                            .monospacedDigit()
                             .foregroundStyle(Theme.textPrimary)
-                        Text("% Recovery")
-                            .font(.subheadline)
+                        Text("%")
+                            .font(Theme.label(15, .heavy))
                             .foregroundStyle(Theme.textSecondary)
                     }
                 }
-                .frame(width: 190, height: 190)
-                .frame(maxWidth: .infinity)
+                .frame(width: 224, height: 224)
+
+                VStack(spacing: 5) {
+                    Text("RECOVERY")
+                        .font(Theme.label(12, .heavy))
+                        .kerning(2.6)
+                        .foregroundStyle(Theme.textSecondary)
+                    Text(Theme.recoveryTitle(recovery.zone).uppercased())
+                        .font(Theme.label(15, .heavy))
+                        .kerning(1.6)
+                        .foregroundStyle(color)
+                }
 
                 Text(zoneText(recovery.zone))
-                    .font(.footnote)
+                    .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(Theme.textSecondary)
                     .multilineTextAlignment(.center)
-
-                if recovery.calibrating {
-                    PillBadge(text: model.loc("Baseline kalibriert noch", "Baseline still calibrating"), color: Theme.yellow)
-                }
+                    .padding(.horizontal, 8)
             }
         }
     }
@@ -73,31 +94,36 @@ struct RecoveryDetailView: View {
     }
 
     private func componentsCard(_ recovery: RecoveryResult) -> some View {
-        SectionCard(model.loc("Einflussfaktoren", "Contributing factors")) {
-            VStack(spacing: 12) {
+        let color = Theme.recoveryColor(zone: recovery.zone)
+        return SectionCard(model.loc("Einflussfaktoren", "Contributing factors"), accent: color) {
+            VStack(spacing: 16) {
                 ForEach(recovery.components, id: \.key) { component in
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack {
-                            Text(recoveryComponentLabel(component.key, fallback: component.label, model.language))
-                                .font(.subheadline)
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            Text(recoveryComponentLabel(component.key, fallback: component.label, model.language).uppercased())
+                                .font(Theme.label(11, .heavy))
+                                .kerning(1.0)
                                 .foregroundStyle(Theme.textPrimary)
-                            Text(model.loc("· Gewicht \(Int((component.weight * 100).rounded())) %", "· weight \(Int((component.weight * 100).rounded())) %"))
-                                .font(.caption2)
-                                .foregroundStyle(Theme.textSecondary)
-                            Spacer()
+                            Text(model.loc("GEWICHT \(Int((component.weight * 100).rounded())) %", "WEIGHT \(Int((component.weight * 100).rounded())) %"))
+                                .font(Theme.label(8, .bold))
+                                .kerning(0.6)
+                                .foregroundStyle(Theme.textTertiary)
+                            Spacer(minLength: 4)
                             Text(component.detail)
-                                .font(.caption.monospacedDigit())
+                                .font(Theme.display(14, .bold).monospacedDigit())
                                 .foregroundStyle(Theme.textSecondary)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.75)
                         }
                         GeometryReader { geo in
                             ZStack(alignment: .leading) {
-                                Capsule().fill(Theme.cardElevated)
+                                Capsule().fill(Color.white.opacity(0.07))
                                 Capsule()
                                     .fill(componentColor(component.score01))
-                                    .frame(width: max(4, geo.size.width * CGFloat(component.score01)))
+                                    .frame(width: max(5, geo.size.width * CGFloat(component.score01)))
                             }
                         }
-                        .frame(height: 7)
+                        .frame(height: 8)
                     }
                 }
             }
@@ -111,7 +137,7 @@ struct RecoveryDetailView: View {
     }
 
     private func hrvCard(_ recovery: RecoveryResult) -> some View {
-        SectionCard(model.loc("HRV – letzte 30 Tage", "HRV – last 30 days")) {
+        SectionCard(model.loc("HRV – letzte 30 Tage", "HRV – last 30 days"), accent: Theme.teal) {
             let points = trendPoints(model.trend(30) { $0.hrvRmssd })
             if points.count >= 2 {
                 BaselineLineChart(
@@ -121,8 +147,8 @@ struct RecoveryDetailView: View {
                     isLogBaseline: true
                 )
                 Text(model.loc("Band = persönliche Baseline ± 1 SD. Höher als das Band ist gut, darunter deutet auf Belastung hin.", "Band = personal baseline ± 1 SD. Above the band is good, below suggests strain."))
-                    .font(.caption2)
-                    .foregroundStyle(Theme.textSecondary)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(Theme.textTertiary)
             } else {
                 EmptyDataHint(text: model.loc("Noch zu wenige HRV-Nächte.", "Not enough HRV nights yet."))
             }
@@ -130,7 +156,7 @@ struct RecoveryDetailView: View {
     }
 
     private func rhrCard(_ recovery: RecoveryResult) -> some View {
-        SectionCard(model.loc("Ruhepuls – letzte 30 Tage", "Resting HR – last 30 days")) {
+        SectionCard(model.loc("Ruhepuls – letzte 30 Tage", "Resting HR – last 30 days"), accent: Theme.red) {
             let points = trendPoints(model.trend(30) { $0.restingHR })
             if points.count >= 2 {
                 BaselineLineChart(
@@ -139,8 +165,8 @@ struct RecoveryDetailView: View {
                     color: Theme.red
                 )
                 Text(model.loc("Ein erhöhter Ruhepuls gegenüber der Baseline ist ein frühes Zeichen für Stress, Krankheit oder unvollständige Erholung.", "A resting heart rate above your baseline is an early sign of stress, illness or incomplete recovery."))
-                    .font(.caption2)
-                    .foregroundStyle(Theme.textSecondary)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(Theme.textTertiary)
             } else {
                 EmptyDataHint(text: model.loc("Noch zu wenige Ruhepuls-Werte.", "Not enough resting HR values yet."))
             }

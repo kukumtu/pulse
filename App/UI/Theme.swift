@@ -1,20 +1,47 @@
 import SwiftUI
 
+/// WHOOP-inspired design language: pure black canvas, graphite cards,
+/// condensed heavy numerals and the signature recovery/strain/sleep accents.
 enum Theme {
-    static let bg = Color(hex: 0x0B0F14)
-    static let card = Color(hex: 0x141A22)
-    static let cardElevated = Color(hex: 0x1C242E)
-    static let stroke = Color(hex: 0x232D38)
-    static let textPrimary = Color(hex: 0xF0F4F8)
-    static let textSecondary = Color(hex: 0x8A97A5)
+    // Surfaces
+    static let bg = Color(hex: 0x000000)
+    static let card = Color(hex: 0x111113)
+    static let cardElevated = Color(hex: 0x1C1C1F)
+    static let stroke = Color(hex: 0x28282C)
+    static let hairline = Color(hex: 0x1E1E21)
+    static let textPrimary = Color(hex: 0xFFFFFF)
+    static let textSecondary = Color(hex: 0x98989E)
+    static let textTertiary = Color(hex: 0x636368)
 
-    static let green = Color(hex: 0x2FD673)
-    static let yellow = Color(hex: 0xF5C542)
-    static let red = Color(hex: 0xEF5350)
-    static let strainBlue = Color(hex: 0x4A9DFF)
-    static let sleepPurple = Color(hex: 0x9B8CFF)
-    static let teal = Color(hex: 0x35D0BA)
-    static let orange = Color(hex: 0xFF9F4A)
+    // WHOOP metric accents
+    static let green = Color(hex: 0x00F19F)     // Recovery — optimal
+    static let yellow = Color(hex: 0xFFD60A)    // Recovery — adequate
+    static let red = Color(hex: 0xFF375F)       // Recovery — poor
+    static let strainBlue = Color(hex: 0x00A3FF) // Strain
+    static let sleepPurple = Color(hex: 0x8C7BFF) // Sleep
+    static let teal = Color(hex: 0x00E5C3)      // HRV / data accent
+    static let orange = Color(hex: 0xFF9F0A)    // Warnings / elevated
+
+    // Heart-rate zone ramp (rest → max)
+    static let zoneColors: [Color] = [
+        Color(hex: 0x5A5A60),
+        Color(hex: 0x2F8FFF),
+        Color(hex: 0x00C2A8),
+        Color(hex: 0x00F19F),
+        Color(hex: 0xFFD60A),
+        Color(hex: 0xFF375F)
+    ]
+
+    // Typography
+    /// Condensed display face for big WHOOP-style numerals.
+    static func display(_ size: CGFloat, _ weight: Font.Weight = .heavy) -> Font {
+        .system(size: size, weight: weight).width(.condensed)
+    }
+
+    /// Compact uppercase label face for eyebrows, section headers and units.
+    static func label(_ size: CGFloat = 11, _ weight: Font.Weight = .bold) -> Font {
+        .system(size: size, weight: weight)
+    }
 
     static func recoveryColor(zone: RecoveryZone) -> Color {
         switch zone {
@@ -30,12 +57,21 @@ enum Theme {
         return red
     }
 
+    static func recoveryTitle(_ zone: RecoveryZone) -> String {
+        let de = Fmt.language == .de
+        switch zone {
+        case .green: return de ? "Optimal" : "Optimal"
+        case .yellow: return de ? "Ausreichend" : "Adequate"
+        case .red: return de ? "Erholung nötig" : "Rest needed"
+        }
+    }
+
     static func stageColor(_ stage: SleepStage) -> Color {
         switch stage {
-        case .awake: return Color(hex: 0xF2617A) // Koralle/Rot – wie „Wach"
-        case .rem: return Color(hex: 0x35D0BA)   // Cyan/Teal – wie „REM"
-        case .light: return Color(hex: 0x5B8CFF) // klares Blau – wie „Leicht"
-        case .deep: return Color(hex: 0x6B4BE0)  // sattes Lila – wie „Tief"
+        case .awake: return Color(hex: 0xFF4D6D) // Awake — coral red
+        case .rem: return Color(hex: 0x4CC9F0)   // REM — cyan
+        case .light: return Color(hex: 0x3D7BFF) // Light — blue
+        case .deep: return Color(hex: 0x8C7BFF)  // Deep — violet
         case .unknown: return textSecondary
         }
     }

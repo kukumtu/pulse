@@ -73,15 +73,15 @@ struct PulseProvider: TimelineProvider {
 
 private func zoneColor(_ zone: String) -> Color {
     switch zone {
-    case "green": return Color(red: 0.184, green: 0.839, blue: 0.451)
-    case "yellow": return Color(red: 0.961, green: 0.773, blue: 0.259)
-    case "red": return Color(red: 0.937, green: 0.325, blue: 0.314)
-    default: return Color(red: 0.54, green: 0.59, blue: 0.65)
+    case "green": return Color(red: 0.0, green: 0.945, blue: 0.624)
+    case "yellow": return Color(red: 1.0, green: 0.839, blue: 0.039)
+    case "red": return Color(red: 1.0, green: 0.216, blue: 0.373)
+    default: return Color(red: 0.596, green: 0.596, blue: 0.62)
     }
 }
 
-private let sleepPurple = Color(red: 0.608, green: 0.549, blue: 1.0)
-private let strainBlue = Color(red: 0.290, green: 0.616, blue: 1.0)
+private let sleepPurple = Color(red: 0.549, green: 0.482, blue: 1.0)
+private let strainBlue = Color(red: 0.0, green: 0.639, blue: 1.0)
 
 private struct WidgetRing: View {
     var value: Double? // 0–1
@@ -114,32 +114,45 @@ struct RecoveryWidgetView: View {
         ZStack {
             if let score = entry.score {
                 Circle()
-                    .stroke(zoneColor(entry.zone).opacity(0.16), lineWidth: 10)
+                    .stroke(Color.white.opacity(0.08), lineWidth: 10)
                 Circle()
                     .trim(from: 0, to: CGFloat(max(0.01, min(1, Double(score) / 100))))
                     .stroke(zoneColor(entry.zone), style: StrokeStyle(lineWidth: 10, lineCap: .round))
                     .rotationEffect(.degrees(-90))
-                VStack(spacing: 0) {
+                VStack(spacing: -2) {
                     Text("\(score)")
-                        .font(.system(size: 34, weight: .bold, design: .rounded))
+                        .font(.system(size: 38, weight: .black))
+                        .fontWidth(.condensed)
                         .foregroundStyle(.white)
-                    Text("Recovery")
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.6))
+                    Text("RECOVERY")
+                        .font(.system(size: 8, weight: .heavy))
+                        .kerning(1.5)
+                        .foregroundStyle(.white.opacity(0.65))
                 }
             } else {
                 VStack(spacing: 6) {
                     Image(systemName: "waveform.path.ecg")
                         .font(.title2)
                         .foregroundStyle(zoneColor("none"))
-                    Text(widgetIsGerman ? "Öffne Pulse" : "Open Pulse")
-                        .font(.caption2)
-                        .foregroundStyle(.white.opacity(0.6))
+                    Text((widgetIsGerman ? "Öffne Pulse" : "Open Pulse").uppercased())
+                        .font(.system(size: 8, weight: .heavy))
+                        .kerning(1.2)
+                        .foregroundStyle(.white.opacity(0.65))
                 }
             }
         }
         .padding(14)
-        .containerBackground(Color.black, for: .widget)
+        .containerBackground(for: .widget) {
+            ZStack {
+                Color.black
+                RadialGradient(
+                    colors: [zoneColor(entry.zone).opacity(0.22), .clear],
+                    center: .center,
+                    startRadius: 0,
+                    endRadius: 95
+                )
+            }
+        }
     }
 }
 
@@ -173,18 +186,28 @@ struct OverviewWidgetView: View {
             }
             .frame(width: 108, height: 108)
 
-            VStack(alignment: .leading, spacing: 8) {
-                row(color: zoneColor(entry.zone), label: "Recovery",
-                    value: entry.score.map { "\($0) %" } ?? "–")
-                row(color: sleepPurple, label: widgetIsGerman ? "Schlaf" : "Sleep",
-                    value: entry.sleepPerformance.map { "\(Int($0.rounded())) %" } ?? "–")
-                row(color: strainBlue, label: "Strain",
+            VStack(alignment: .leading, spacing: 9) {
+                row(color: zoneColor(entry.zone), label: "RECOVERY",
+                    value: entry.score.map { "\($0)%" } ?? "–")
+                row(color: sleepPurple, label: widgetIsGerman ? "SCHLAF" : "SLEEP",
+                    value: entry.sleepPerformance.map { "\(Int($0.rounded()))%" } ?? "–")
+                row(color: strainBlue, label: "STRAIN",
                     value: strainText)
             }
             Spacer(minLength: 0)
         }
         .padding(14)
-        .containerBackground(Color.black, for: .widget)
+        .containerBackground(for: .widget) {
+            ZStack {
+                Color.black
+                RadialGradient(
+                    colors: [zoneColor(entry.zone).opacity(0.16), .clear],
+                    center: .leading,
+                    startRadius: 0,
+                    endRadius: 190
+                )
+            }
+        }
     }
 
     private var strainText: String {
@@ -196,14 +219,16 @@ struct OverviewWidgetView: View {
     }
 
     private func row(color: Color, label: String, value: String) -> some View {
-        HStack(spacing: 7) {
-            Circle().fill(color).frame(width: 7, height: 7)
+        HStack(spacing: 6) {
+            Circle().fill(color).frame(width: 6, height: 6)
             Text(label)
-                .font(.system(size: 12))
-                .foregroundStyle(.white.opacity(0.6))
+                .font(.system(size: 8, weight: .heavy))
+                .kerning(1.1)
+                .foregroundStyle(.white.opacity(0.65))
             Spacer(minLength: 4)
             Text(value)
-                .font(.system(size: 13, weight: .semibold, design: .rounded).monospacedDigit())
+                .font(.system(size: 16, weight: .heavy).monospacedDigit())
+                .fontWidth(.condensed)
                 .foregroundStyle(.white)
         }
     }

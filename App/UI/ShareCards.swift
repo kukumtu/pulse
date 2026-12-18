@@ -121,11 +121,11 @@ private struct PulseMark: View {
     var body: some View {
         HStack(spacing: 6) {
             Image(systemName: "waveform.path.ecg")
-                .font(.system(size: 14, weight: .bold))
+                .font(.system(size: 13, weight: .black))
                 .foregroundStyle(Theme.green)
             Text("PULSE")
-                .font(.system(size: 14, weight: .heavy, design: .rounded))
-                .kerning(3)
+                .font(Theme.display(16, .black))
+                .kerning(3.2)
                 .foregroundStyle(Theme.textPrimary)
         }
     }
@@ -144,13 +144,14 @@ private struct ShareStat: View {
     var body: some View {
         VStack(spacing: 3) {
             Text(value)
-                .font(.system(size: 22, weight: .bold, design: .rounded))
+                .font(Theme.display(25, .heavy))
+                .monospacedDigit()
                 .foregroundStyle(Theme.textPrimary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             Text(label.uppercased())
-                .font(.system(size: 10, weight: .semibold, design: .rounded))
-                .kerning(1)
+                .font(Theme.label(9, .heavy))
+                .kerning(1.2)
                 .foregroundStyle(shareSecondary(style))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
@@ -174,8 +175,9 @@ private struct ShareCardFrame<Content: View>: View {
                 HStack {
                     PulseMark()
                     Spacer()
-                    Text(Fmt.dayLong(dayKey))
-                        .font(.system(size: 13, weight: .medium, design: .rounded))
+                    Text(Fmt.dayLong(dayKey).uppercased())
+                        .font(Theme.label(10, .heavy))
+                        .kerning(1.4)
                         .foregroundStyle(Theme.textSecondary)
                 }
                 Spacer(minLength: 16)
@@ -189,10 +191,10 @@ private struct ShareCardFrame<Content: View>: View {
                 ZStack {
                     Theme.bg
                     RadialGradient(
-                        colors: [Theme.strainBlue.opacity(0.22), .clear],
+                        colors: [Theme.green.opacity(0.16), Theme.strainBlue.opacity(0.10), .clear],
                         center: .top,
                         startRadius: 0,
-                        endRadius: 440
+                        endRadius: 460
                     )
                 }
             }
@@ -216,30 +218,32 @@ struct WorkoutShareCard: View {
         ShareCardFrame(style: style, dayKey: data.dayKey) {
             VStack(spacing: 24) {
                 VStack(spacing: 6) {
-                    Text(data.name)
-                        .font(.system(size: 30, weight: .bold, design: .rounded))
+                    Text(data.name.uppercased())
+                        .font(Theme.display(34, .heavy))
                         .foregroundStyle(Theme.textPrimary)
                         .multilineTextAlignment(.center)
                         .lineLimit(2)
                         .minimumScaleFactor(0.7)
                     Text("\(Fmt.clock(data.start))–\(Fmt.clock(data.end))")
-                        .font(.system(size: 14, weight: .medium, design: .rounded))
+                        .font(Theme.label(10, .heavy))
+                        .kerning(1.4)
                         .foregroundStyle(shareSecondary(style))
                 }
 
                 if let strain = data.strain {
                     ArcGauge(fraction: strain / 21, color: Theme.strainBlue, lineWidth: 18) {
-                        VStack(spacing: 0) {
+                        VStack(spacing: -5) {
                             Text(String(format: "%.1f", strain))
-                                .font(.system(size: 58, weight: .bold, design: .rounded))
+                                .font(Theme.display(68, .black))
+                                .monospacedDigit()
                                 .foregroundStyle(Theme.textPrimary)
                             Text("STRAIN")
-                                .font(.system(size: 12, weight: .semibold, design: .rounded))
-                                .kerning(2)
+                                .font(Theme.label(11, .heavy))
+                                .kerning(2.2)
                                 .foregroundStyle(style == .sticker ? Color.white : Theme.strainBlue)
                         }
                     }
-                    .frame(width: 210, height: 210)
+                    .frame(width: 214, height: 214)
                 }
 
                 HStack(spacing: 8) {
@@ -272,8 +276,9 @@ struct DayShareCard: View {
         ShareCardFrame(style: style, dayKey: data.dayKey) {
             VStack(spacing: 28) {
                 if style == .sticker {
-                    Text(Fmt.dayLong(data.dayKey))
-                        .font(.system(size: 15, weight: .semibold, design: .rounded))
+                    Text(Fmt.dayLong(data.dayKey).uppercased())
+                        .font(Theme.label(11, .heavy))
+                        .kerning(1.6)
                         .foregroundStyle(Theme.textPrimary)
                 }
 
@@ -335,8 +340,8 @@ struct DayShareCard: View {
             gauge()
                 .frame(width: 96, height: 96)
             Text(label.uppercased())
-                .font(.system(size: 11, weight: .semibold, design: .rounded))
-                .kerning(1.2)
+                .font(Theme.label(9, .heavy))
+                .kerning(1.4)
                 .foregroundStyle(shareSecondary(style))
         }
         .frame(maxWidth: .infinity)
@@ -354,7 +359,8 @@ struct DayShareCard: View {
 
     private func gaugeValue(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 24, weight: .bold, design: .rounded))
+            .font(Theme.display(27, .heavy))
+            .monospacedDigit()
             .foregroundStyle(Theme.textPrimary)
             .lineLimit(1)
             .minimumScaleFactor(0.7)
@@ -382,20 +388,22 @@ struct DayShareCard: View {
             ForEach(Array(data.workouts.prefix(3).enumerated()), id: \.offset) { _, workout in
                 HStack(spacing: 10) {
                     Image(systemName: "figure.run")
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.system(size: 14, weight: .bold))
                         .foregroundStyle(Theme.strainBlue)
                         .frame(width: 22)
                     Text(workout.name)
-                        .font(.system(size: 15, weight: .semibold, design: .rounded))
+                        .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Theme.textPrimary)
                         .lineLimit(1)
                     Spacer(minLength: 6)
-                    Text(shareDuration(workout.minutes))
-                        .font(.system(size: 13, weight: .medium, design: .rounded))
+                    Text(shareDuration(workout.minutes).uppercased())
+                        .font(Theme.label(9, .bold))
+                        .kerning(0.6)
                         .foregroundStyle(Theme.textSecondary)
                     if let strain = workout.strain {
                         Text(String(format: "%.1f", strain))
-                            .font(.system(size: 15, weight: .bold, design: .rounded))
+                            .font(Theme.display(17, .heavy))
+                            .monospacedDigit()
                             .foregroundStyle(Theme.strainBlue)
                             .frame(width: 38, alignment: .trailing)
                     }
@@ -404,6 +412,7 @@ struct DayShareCard: View {
         }
         .padding(14)
         .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.card))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Theme.hairline, lineWidth: 1))
     }
 }
 
@@ -469,52 +478,68 @@ struct ShareCardSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    preview
-                }
-                .listRowBackground(Color.clear)
+            ZStack {
+                Theme.bg.ignoresSafeArea()
+                Form {
+                    Section {
+                        preview
+                    }
+                    .listRowBackground(Color.clear)
 
-                Section {
-                    if !workouts.isEmpty {
-                        Picker(model.loc("Motiv", "Subject"), selection: $subject) {
-                            Text(model.loc("Tagesbilanz", "Day summary")).tag(ShareSubject.day)
-                            ForEach(workouts, id: \.id) { workout in
-                                Text("\(workout.name) · \(Fmt.clock(workout.start))")
-                                    .tag(ShareSubject.workout(id: workout.id))
+                    Section {
+                        if !workouts.isEmpty {
+                            Picker(model.loc("Motiv", "Subject"), selection: $subject) {
+                                Text(model.loc("Tagesbilanz", "Day summary")).tag(ShareSubject.day)
+                                ForEach(workouts, id: \.id) { workout in
+                                    Text("\(workout.name) · \(Fmt.clock(workout.start))")
+                                        .tag(ShareSubject.workout(id: workout.id))
+                                }
                             }
                         }
+                        Picker(model.loc("Form", "Format"), selection: $style) {
+                            Text(model.loc("Karte", "Card")).tag(ShareCardStyle.card)
+                            Text("Sticker").tag(ShareCardStyle.sticker)
+                        }
+                        .pickerStyle(.segmented)
+                    } footer: {
+                        Text(style == .card
+                             ? model.loc("1080 × 1920 px, passend für eine Instagram-Story. Im Teilen-Menü stehen Instagram, Nachrichten oder „Bild sichern“.",
+                                         "1080 × 1920 px, sized for an Instagram Story. The share menu lists Instagram, Messages or Save Image.")
+                             : model.loc("Transparentes PNG. Im Teilen-Menü „Kopieren“ wählen und in der Instagram-Story einfügen, dann liegt es über deinem eigenen Foto.",
+                                         "Transparent PNG. Choose Copy in the share menu and paste it into your Instagram Story to place it on your own photo."))
                     }
-                    Picker(model.loc("Form", "Format"), selection: $style) {
-                        Text(model.loc("Karte", "Card")).tag(ShareCardStyle.card)
-                        Text("Sticker").tag(ShareCardStyle.sticker)
-                    }
-                    .pickerStyle(.segmented)
-                } footer: {
-                    Text(style == .card
-                         ? model.loc("1080 × 1920 px, passend für eine Instagram-Story. Im Teilen-Menü stehen Instagram, Nachrichten oder „Bild sichern“.",
-                                     "1080 × 1920 px, sized for an Instagram Story. The share menu lists Instagram, Messages or Save Image.")
-                         : model.loc("Transparentes PNG. Im Teilen-Menü „Kopieren“ wählen und in der Instagram-Story einfügen, dann liegt es über deinem eigenen Foto.",
-                                     "Transparent PNG. Choose Copy in the share menu and paste it into your Instagram Story to place it on your own photo."))
-                }
 
-                Section {
-                    if let rendered {
-                        ShareLink(
-                            item: rendered.png,
-                            preview: SharePreview(shareTitle, image: Image(uiImage: rendered.image))
-                        ) {
-                            Label(model.loc("Teilen", "Share"), systemImage: "square.and.arrow.up")
-                                .frame(maxWidth: .infinity)
+                    Section {
+                        if let rendered {
+                            ShareLink(
+                                item: rendered.png,
+                                preview: SharePreview(shareTitle, image: Image(uiImage: rendered.image))
+                            ) {
+                                Label(model.loc("Teilen", "Share").uppercased(), systemImage: "square.and.arrow.up")
+                                    .font(Theme.label(11, .heavy))
+                                    .kerning(1.2)
+                                    .frame(maxWidth: .infinity)
+                            }
+                            .tint(Theme.green)
                         }
                     }
                 }
+                .scrollContentBackground(.hidden)
+                .background(Theme.bg)
+                .tint(Theme.green)
+                .listRowBackground(Theme.card)
+                .listRowSeparatorTint(Theme.hairline)
             }
             .navigationTitle(model.loc("Als Bild teilen", "Share as image"))
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(Theme.bg, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbarColorScheme(.dark, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(model.loc("Fertig", "Done")) { dismiss() }
+                        .font(Theme.label(11, .heavy))
+                        .foregroundStyle(Theme.green)
                 }
             }
             .task(id: RenderKey(subject: subject, style: style)) {
