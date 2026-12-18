@@ -218,7 +218,7 @@ public enum AgeEngine {
     /// Uth-Proportionalitätsfaktor der Herzfrequenz-Ratio-Methode.
     static let uthFactor = 15.3
 
-    public static func compute(dateKey: String, inputs: AgeInputs, language: PulseLanguage = .de) -> AgeResult {
+    public static func compute(dateKey: String, inputs: AgeInputs, language: PulseLanguage = .en) -> AgeResult {
         let de = (language == .de)
         let chrono = Double(inputs.chronoAge)
         let have = min(inputs.validDayCount, calibrationNeed)

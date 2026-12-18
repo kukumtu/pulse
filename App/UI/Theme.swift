@@ -123,11 +123,11 @@ extension Color {
 /// Locale und feste Texte (Heute/Gestern) um.
 enum Fmt {
     /// Aktive Sprache — wird beim Start und bei jedem Wechsel gesetzt.
-    static var language: PulseLanguage = .de {
+    static var language: PulseLanguage = .en {
         didSet { rebuildFormatters() }
     }
 
-    private static var locale = Locale(identifier: "de_DE")
+    private static var locale = Locale(identifier: "en_US")
     private static var clockFormatter = makeFormatter("HH:mm")
     private static var dayTitleFormatter = makeFormatter("EEEE, d. MMMM")
     private static var dayShortFormatter = makeFormatter("EE d.M.")

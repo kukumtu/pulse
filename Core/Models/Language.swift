@@ -17,7 +17,7 @@ public enum PulseLanguage: String, Codable, CaseIterable, Sendable, Identifiable
 
     /// Systemsprache als sinnvoller Erststart-Default.
     public static var systemDefault: PulseLanguage {
-        (Locale.preferredLanguages.first ?? "en").hasPrefix("de") ? .de : .en
+        .en
     }
 
     /// Kürzel für Formatierungs-Locales.

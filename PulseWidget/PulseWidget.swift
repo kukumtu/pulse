@@ -27,7 +27,7 @@ private let appGroup: String = {
 
 /// Sprache aus dem App-Snapshot ("de"/"en", Default de).
 private var widgetIsGerman: Bool {
-    (UserDefaults(suiteName: appGroup)?.string(forKey: "app.language") ?? "de") == "de"
+    (UserDefaults(suiteName: appGroup)?.string(forKey: "app.language") ?? "en") == "de"
 }
 
 // MARK: - Daten

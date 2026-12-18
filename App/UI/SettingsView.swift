@@ -13,7 +13,6 @@ struct SettingsView: View {
                 Theme.bg.ignoresSafeArea()
                 Form {
                     headerSection
-                    languageSection
                     connectionSection
                     syncSection
                     notificationsSection
@@ -60,21 +59,6 @@ struct SettingsView: View {
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
             .listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
-        }
-    }
-
-    // MARK: - Sprache
-
-    private var languageSection: some View {
-        @Bindable var model = model
-        return Section {
-            Picker(model.loc("Sprache", "Language"), selection: $model.language) {
-                ForEach(PulseLanguage.allCases) { lang in
-                    Text(lang.label).tag(lang)
-                }
-            }
-        } header: {
-            sectionTitle(model.loc("Sprache", "Language"))
         }
     }
 

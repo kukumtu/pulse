@@ -184,11 +184,10 @@ final class AppModel {
         store = MetricsStore(directory: directory)
         journal = JournalStore(directory: directory)
 
-        // Lokale Konstante, damit unten nicht self.language (Observable-Getter)
-        // gelesen wird, bevor alle Stored Properties initialisiert sind.
-        let initialLanguage = defaults.string(forKey: Keys.language).flatMap(PulseLanguage.init(rawValue:))
-            ?? .systemDefault
+        // The app is English-only; ignore any previously stored language choice.
+        let initialLanguage: PulseLanguage = .en
         language = initialLanguage
+        defaults.set(initialLanguage.rawValue, forKey: Keys.language)
         Fmt.language = initialLanguage
 
         clientID = defaults.string(forKey: Keys.clientID) ?? ""
@@ -220,6 +219,14 @@ final class AppModel {
         )
 
         recomputeAll()
+
+        // Replace any notifications scheduled by an older, German build.
+        if notificationsEnabled {
+            rescheduleRoutineNotifications()
+            if let connectedAt {
+                PulseNotifications.scheduleTokenExpiry(connectedAt: connectedAt, language: language)
+            }
+        }
     }
 
     // MARK: - Abgeleitete Konfiguration
@@ -491,13 +498,13 @@ final class AppModel {
         let pkce = PKCE()
         let state = UUID().uuidString
         guard let url = auth.authorizationURL(config: config, pkce: pkce, state: state) else {
-            lastError = "Autorisierungs-URL konnte nicht erstellt werden."
+            lastError = "Could not create authorization URL."
             return
         }
         do {
             let callback = try await WebAuthenticator.shared.authenticate(url: url, callbackScheme: scheme)
             guard let code = GoogleAuth.extractCode(from: callback, expectedState: state) else {
-                lastError = "Kein gültiger Autorisierungscode erhalten."
+                lastError = "No valid authorization code received."
                 return
             }
             _ = try await auth.exchange(code: code, pkce: pkce, config: config)
@@ -532,7 +539,7 @@ final class AppModel {
             return
         }
         syncing = true
-        syncMessage = "Starte…"
+        syncMessage = "Starting…"
         syncFraction = 0
 
         // Sync gegen Display-Sperre absichern und beim App-Wechsel noch
@@ -592,7 +599,7 @@ final class AppModel {
         recomputeAll()
 
         if daily.hadErrors || hr.hadErrors {
-            lastError = "Sync mit Warnungen abgeschlossen – Details im Sync-Protokoll."
+            lastError = "Sync completed with warnings – see the Sync log for details."
         }
 
         rescheduleRoutineNotifications()

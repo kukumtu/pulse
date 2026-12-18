@@ -35,25 +35,12 @@ struct OnboardingView: View {
                 .kerning(4)
                 .foregroundStyle(Theme.textPrimary)
 
-            // Sprachwahl direkt beim Einrichten (auch später unter Mehr änderbar).
-            Picker("Sprache / Language", selection: Binding(
-                get: { model.language },
-                set: { model.language = $0 }
-            )) {
-                ForEach(PulseLanguage.allCases) { lang in
-                    Text(lang.label).tag(lang)
-                }
-            }
-            .pickerStyle(.segmented)
-            .frame(width: 220)
-            .padding(.top, 12)
-
-            Text(model.loc("Dein persönliches Recovery-System\nfür die Fitbit Air", "Your personal recovery system\nfor the Fitbit Air").uppercased())
+            Text("Your personal recovery system\nfor the Fitbit Air".uppercased())
                 .font(Theme.label(11, .heavy))
                 .kerning(1.8)
                 .foregroundStyle(Theme.textSecondary)
                 .multilineTextAlignment(.center)
-                .padding(.top, 12)
+                .padding(.top, 14)
 
             VStack(spacing: 10) {
                 featureRow(icon: "arrow.clockwise.heart.fill", color: Theme.green,

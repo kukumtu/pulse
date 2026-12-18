@@ -65,7 +65,7 @@ public enum RecoveryEngine {
             if let baseline = hrvBaseline {
                 let z = baseline.z(log(hrv), minSD: 0.03)
                 score = Stats.logistic(z * 1.1)
-                detail = String(format: "%.0f ms · Ø %.0f ms", hrv, exp(baseline.mean))
+                detail = String(format: "%.0f ms · avg %.0f ms", hrv, exp(baseline.mean))
             } else {
                 score = 0.5
             }
@@ -74,20 +74,20 @@ public enum RecoveryEngine {
 
         if let rhr = today.restingHR {
             let score: Double
-            var detail = String(format: "%.0f S/min", rhr)
+            var detail = String(format: "%.0f bpm", rhr)
             if let baseline = rhrBaseline {
                 let z = baseline.z(rhr, minSD: 0.8)
                 score = Stats.logistic(-z * 1.1)
-                detail = String(format: "%.0f S/min · Ø %.0f", rhr, baseline.mean)
+                detail = String(format: "%.0f bpm · avg %.0f", rhr, baseline.mean)
             } else {
                 score = 0.5
             }
-            raw.append(("rhr", "Ruhepuls", score, detail))
+            raw.append(("rhr", "Resting HR", score, detail))
         }
 
         if let performance = sleepPerformance {
             let score = Stats.clamp(performance / 100, 0.1, 1.0)
-            raw.append(("sleep", "Schlaf", score, String(format: "%.0f %% Performance", performance)))
+            raw.append(("sleep", "Sleep", score, String(format: "%.0f %% performance", performance)))
         }
 
         if let resp = today.respiratoryRate {
@@ -96,11 +96,11 @@ public enum RecoveryEngine {
             if let baseline = respBaseline {
                 let z = baseline.z(resp, minSD: 0.25)
                 score = Stats.clamp(0.85 - max(0, z - 0.3) * 0.2, 0.2, 0.85)
-                detail = String(format: "%.1f /min · Ø %.1f", resp, baseline.mean)
+                detail = String(format: "%.1f /min · avg %.1f", resp, baseline.mean)
             } else {
                 score = 0.65
             }
-            raw.append(("resp", "Atemfrequenz", score, detail))
+            raw.append(("resp", "Respiratory rate", score, detail))
         }
 
         let totalWeight = raw.reduce(0) { $0 + (weights[$1.key] ?? 0) }
