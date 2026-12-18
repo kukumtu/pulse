@@ -17,6 +17,9 @@ struct PulseApp: App {
                 .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
                     Task { await model.handleForeground() }
                 }
+                .onReceive(Timer.publish(every: 3600, on: .main, in: .common).autoconnect()) { _ in
+                    Task { await model.foregroundHourlyRefresh() }
+                }
                 .onChange(of: scenePhase) { _, phase in
                     switch phase {
                     case .background:

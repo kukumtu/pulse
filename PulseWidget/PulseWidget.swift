@@ -71,8 +71,8 @@ struct PulseProvider: TimelineProvider {
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<PulseEntry>) -> Void) {
-        // Werte ändern sich real nur nach einem Sync — 2-h-Refresh reicht.
-        let next = Calendar.current.date(byAdding: .hour, value: 2, to: Date()) ?? Date().addingTimeInterval(7200)
+        // Re-read the shared snapshot hourly; syncing itself is handled by the app.
+        let next = Calendar.current.date(byAdding: .hour, value: 1, to: Date()) ?? Date().addingTimeInterval(3600)
         completion(Timeline(entries: [readEntry()], policy: .after(next)))
     }
 

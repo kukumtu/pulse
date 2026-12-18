@@ -541,9 +541,9 @@ final class AppModel {
             }
             _ = try await auth.exchange(code: code, pkce: pkce, config: config)
             connectedAt = Date()
+            scheduleBackgroundRefresh()
             if notificationsEnabled, let connectedAt {
                 PulseNotifications.scheduleTokenExpiry(connectedAt: connectedAt, language: language)
-                scheduleBackgroundRefresh()
             }
             if demoMode {
                 store.wipe()
@@ -698,21 +698,31 @@ final class AppModel {
 
         guard isConnected, !syncing else { return }
         let syncedToday = lastSyncAt.map { DayKey.string(from: $0) == todayKey } ?? false
-        if dayChanged || !syncedToday {
-            await syncNow()
+        let stale = lastSyncAt.map { Date().timeIntervalSince($0) >= 3600 } ?? true
+        if dayChanged || !syncedToday || stale {
+            await syncNow(daysBackOverride: 3, hrDaysBackOverride: 1)
         }
+        scheduleBackgroundRefresh()
     }
 
-    /// Plant den nächsten Hintergrund-Sync. iOS entscheidet über den realen
-    /// Zeitpunkt – „ab früh morgens" ist nur ein Wunsch, keine Garantie.
+    /// Best-effort refresh while the app is open in the foreground.
+    func foregroundHourlyRefresh() async {
+        guard UIApplication.shared.applicationState == .active, isConnected, !syncing else { return }
+        await syncNow(daysBackOverride: 3, hrDaysBackOverride: 1)
+    }
+
+    /// Plant den nächsten Hintergrund-Sync (best effort, frühestens nach 1 h).
+    /// iOS entscheidet über den realen Zeitpunkt – eine Garantie für exakt
+    /// stündliche Läufe gibt es im Hintergrund nicht.
     func scheduleBackgroundRefresh() {
-        guard notificationsEnabled, isConnected else { return }
+        guard isConnected else { return }
         let request = BGAppRefreshTaskRequest(identifier: Self.refreshTaskID)
-        request.earliestBeginDate = Self.nextEarlyMorning()
+        request.earliestBeginDate = Date().addingTimeInterval(3600)
         try? BGTaskScheduler.shared.submit(request)
     }
 
-    /// Aufgerufen vom `.backgroundTask`-Handler: leichter Sync + Morgen-Notification.
+    /// Aufgerufen vom `.backgroundTask`-Handler: leichter Sync + optional
+    /// Morgen-Zusammenfassung, danach den nächsten Lauf einplanen.
     func performBackgroundRefresh() async {
         scheduleBackgroundRefresh() // sofort den nächsten Lauf einplanen
         guard isConnected else { return }
@@ -734,13 +744,4 @@ final class AppModel {
         }
     }
 
-    private static func nextEarlyMorning(hour: Int = 6, minute: Int = 30) -> Date {
-        let cal = Calendar.current
-        let now = Date()
-        var comps = cal.dateComponents([.year, .month, .day], from: now)
-        comps.hour = hour
-        comps.minute = minute
-        let target = cal.date(from: comps) ?? now.addingTimeInterval(6 * 3600)
-        return target > now ? target : (cal.date(byAdding: .day, value: 1, to: target) ?? now.addingTimeInterval(6 * 3600))
-    }
 }
