@@ -4,7 +4,7 @@ struct TrendsView: View {
     @Environment(AppModel.self) private var model
     @State private var range = 30
 
-    private var today: String { DayKey.today() }
+    private var today: String { model.todayKey }
 
     var body: some View {
         NavigationStack {

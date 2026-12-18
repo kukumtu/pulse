@@ -424,7 +424,7 @@ struct DashboardView: View {
                                     .font(.system(size: 11, weight: .semibold))
                                     .foregroundStyle(sleep.debtAfterMinutes > 5 ? Theme.orange : Theme.green)
                             }
-                            if model.selectedDayKey == DayKey.today(),
+                            if model.selectedDayKey == model.todayKey,
                                let bed = model.bedtimeTonight?.recommendedBedtimeMinutes {
                                 Label(model.loc("Ziel heute: bis \(Fmt.clockFromMinutes(bed)) ins Bett", "Tonight: in bed by \(Fmt.clockFromMinutes(bed))"), systemImage: "bed.double.fill")
                                     .font(.system(size: 11, weight: .semibold))
@@ -595,7 +595,7 @@ struct DayChips: View {
     @Environment(AppModel.self) private var model
 
     private var keys: [String] {
-        let today = DayKey.today()
+        let today = model.todayKey
         return DayKey.keys(from: DayKey.addDays(today, -20), to: today)
     }
 
@@ -611,6 +611,16 @@ struct DayChips: View {
             }
             .onAppear {
                 proxy.scrollTo(model.selectedDayKey, anchor: .trailing)
+            }
+            .onChange(of: model.selectedDayKey) { _, key in
+                withAnimation(.easeOut(duration: 0.2)) {
+                    proxy.scrollTo(key, anchor: .trailing)
+                }
+            }
+            .onChange(of: model.todayKey) { _, _ in
+                withAnimation(.easeOut(duration: 0.2)) {
+                    proxy.scrollTo(model.selectedDayKey, anchor: .trailing)
+                }
             }
         }
     }

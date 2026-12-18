@@ -129,6 +129,9 @@ final class AppModel {
     var lastError: String?
     private(set) var syncLog: [SyncLogEntry] = []
     var selectedDayKey: String
+    /// Current local calendar day. Observable so the date strip and tiles roll
+    /// over at midnight without needing an app restart.
+    private(set) var todayKey: String
     private(set) var profileName: String?
     /// Tag, für den das Morgen-Journal-Popup gezeigt werden soll (i. d. R. gestern).
     var journalPromptDay: String?
@@ -204,7 +207,9 @@ final class AppModel {
         lastSyncAt = (defaults.object(forKey: Keys.lastSync) as? Double).map(Date.init(timeIntervalSince1970:))
         notificationsEnabled = defaults.bool(forKey: Keys.notifications)
         connectedAt = (defaults.object(forKey: Keys.connectedAt) as? Double).map(Date.init(timeIntervalSince1970:))
-        selectedDayKey = DayKey.today()
+        let startDay = DayKey.today()
+        todayKey = startDay
+        selectedDayKey = startDay
 
         // Modul-Reihenfolge laden; neue Module (künftiger Versionen) hinten anfügen.
         var order = (defaults.stringArray(forKey: Keys.moduleOrder) ?? [])
@@ -398,6 +403,16 @@ final class AppModel {
     // MARK: - Neuberechnung
 
     func recomputeAll() {
+        // Roll over when the local calendar day changed while the app was alive.
+        let currentToday = DayKey.today()
+        if currentToday != todayKey {
+            let wasViewingToday = selectedDayKey == todayKey
+            todayKey = currentToday
+            if wasViewingToday {
+                selectedDayKey = currentToday
+            }
+        }
+
         var strains: [String: StrainResult] = [:]
         var strainScalar: [String: Double] = [:]
         for (key, record) in store.days {
@@ -466,12 +481,14 @@ final class AppModel {
         }
         ageResults = ages
 
-        if store.days[selectedDayKey] == nil, let last = keys.last {
+        // Keep today selected even before its first record arrives; only fall
+        // back to the latest stored day when a past day has no record.
+        if store.days[selectedDayKey] == nil, selectedDayKey != todayKey, let last = keys.last {
             selectedDayKey = last
         }
 
         // Tages-Snapshot für die Widgets aktualisieren.
-        let today = DayKey.today()
+        let today = todayKey
         let todayRecovery = recoveryResults[today]
         let todaySleep = sleepAnalyses[today]
         WidgetBridge.publish(
@@ -656,6 +673,32 @@ final class AppModel {
             notificationsEnabled = false
             PulseNotifications.cancelAll()
             BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: Self.refreshTaskID)
+        }
+    }
+
+    /// Called on launch and whenever the app returns to the foreground or the
+    /// calendar day changes. Rolls Today forward, refreshes stale demo data,
+    /// and auto-syncs once per day for connected accounts.
+    func handleForeground() async {
+        let currentToday = DayKey.today()
+        let dayChanged = currentToday != todayKey
+        if dayChanged {
+            recomputeAll()
+        }
+
+        if demoMode && store.days[todayKey] == nil {
+            store.replaceAll(DemoData.generate(daysBack: 120, seed: 42))
+            store.save()
+            selectedDayKey = todayKey
+            recomputeAll()
+        }
+
+        maybeShowJournalPrompt()
+
+        guard isConnected, !syncing else { return }
+        let syncedToday = lastSyncAt.map { DayKey.string(from: $0) == todayKey } ?? false
+        if dayChanged || !syncedToday {
+            await syncNow()
         }
     }
 

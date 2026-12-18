@@ -1,4 +1,6 @@
 import SwiftUI
+import UIKit
+import Combine
 
 @main
 struct PulseApp: App {
@@ -9,12 +11,18 @@ struct PulseApp: App {
         WindowGroup {
             RootView()
                 .environment(model)
+                .task {
+                    await model.handleForeground()
+                }
+                .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+                    Task { await model.handleForeground() }
+                }
                 .onChange(of: scenePhase) { _, phase in
                     switch phase {
                     case .background:
                         model.scheduleBackgroundRefresh()
                     case .active:
-                        model.maybeShowJournalPrompt()
+                        Task { await model.handleForeground() }
                     default:
                         break
                     }
