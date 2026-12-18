@@ -210,7 +210,22 @@ final class AppModel {
         var order = (defaults.stringArray(forKey: Keys.moduleOrder) ?? [])
             .compactMap(DashboardModule.init(rawValue:))
         for module in DashboardModule.allCases where !order.contains(module) {
-            order.append(module)
+            switch module {
+            case .recoveryInputs:
+                if let index = order.firstIndex(of: .recovery) {
+                    order.insert(module, at: index + 1)
+                } else {
+                    order.append(module)
+                }
+            case .sleepStages:
+                if let index = order.firstIndex(of: .sleep) {
+                    order.insert(module, at: index + 1)
+                } else {
+                    order.append(module)
+                }
+            default:
+                order.append(module)
+            }
         }
         moduleOrder = order
         hiddenModules = Set(
